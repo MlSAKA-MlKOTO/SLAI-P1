@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>小店盾 · 售后工作台</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="小店盾首页"
+        ><span class="brand-mark">盾</span><strong>小店盾</strong
+        ><span class="brand-sub">售后工作台</span></a
+      >
+      <div class="top-actions">
+        <span class="sandbox-label">课堂模拟执行</span
+        ><span id="runtime" class="runtime">正在连接</span
+        ><button id="policyButton" class="top-link">规则与技能</button
+        ><button id="schemaButton" class="top-link">字段规范</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <aside class="inbox">
+        <div class="inbox-heading">
+          <div>
+            <span class="eyebrow">家居日用品小店</span>
+            <h1>售后工单 <span id="caseCount"></span></h1>
+          </div>
+        </div>
+        <label class="search"
+          ><span aria-hidden="true">⌕</span
+          ><input
+            id="search"
+            placeholder="搜索工单或场景"
+            aria-label="搜索工单"
+        /></label>
+        <div class="inbox-filter">
+          <span>演示案例</span><span>规则 V3.0</span>
+        </div>
+        <nav id="caseList" aria-label="工单列表"></nav>
+        <div class="inbox-footer">
+          <span class="dot"></span>订单与支付使用模拟数据
+        </div>
+      </aside>
+      <main class="case-panel">
+        <div id="empty" class="empty">正在读取工单</div>
+        <div id="caseContent" hidden>
+          <div class="case-heading">
+            <div>
+              <div class="case-meta">
+                <span id="orderId"></span><span id="caseId"></span>
+              </div>
+              <h2 id="caseTitle"></h2>
+            </div>
+            <span id="status" class="status"></span>
+          </div>
+          <div class="request-card">
+            <div class="request-top">
+              <span id="buyerName"></span><span id="submittedAt"></span>
+            </div>
+            <p id="description"></p>
+            <div class="request-tags">
+              <span id="serviceType"></span><span id="reasonType"></span>
+            </div>
+          </div>
+          <div class="section-title">
+            <h3>订单明细</h3>
+            <button id="editButton" class="text-button">
+              查看 / 修改 JSON
+            </button>
+          </div>
+          <div class="amount-strip">
+            <div><span>订单实付</span><strong id="paid"></strong></div>
+            <div><span>累计成功退款</span><strong id="refunded"></strong></div>
+            <div><span>剩余实付</span><strong id="remaining"></strong></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>商品 / SKU</th>
+                  <th>成交单价</th>
+                  <th>购买 / 已处理</th>
+                  <th>本次申请</th>
+                </tr>
+              </thead>
+              <tbody id="items"></tbody>
+            </table>
+          </div>
+          <div id="orderFacts" class="facts"></div>
+          <div class="section-title"><h3>证据与历史记录</h3></div>
+          <div id="evidence" class="evidence-box"></div>
+          <section id="quoteSection" hidden>
+            <div class="section-title">
+              <h3>退款核算</h3>
+              <span class="subtle">确定性工具计算 · 元</span>
+            </div>
+            <div id="calculation" class="calculation"></div>
+          </section>
+          <section id="decisionSection" hidden>
+            <div class="section-title"><h3>处理方案</h3></div>
+            <div class="decision-card">
+              <div id="decisionTitle" class="decision-title"></div>
+              <p id="decisionReason"></p>
+              <div id="ruleRefs" class="rule-refs"></div>
+              <div id="task"></div>
+              <div id="executionActions" class="execution-actions"></div>
+              <div id="receipts"></div>
+            </div>
+          </section>
+          <section>
+            <div class="section-title">
+              <h3>客服回复</h3>
+              <span id="runMode" class="subtle"></span>
+            </div>
+            <div id="reply" class="reply" aria-live="polite">
+              运行智能体后，查看本次判断与下一步动作。
+            </div>
+          </section>
+          <div class="composer">
+            <label for="message">本轮补充说明</label
+            ><textarea
+              id="message"
+              maxlength="500"
+              placeholder="可补充本次诉求，最多 500 字符"
+              rows="2"
+            ></textarea>
+            <div class="composer-footer">
+              <button id="resetButton" class="text-button danger">
+                重置本案例
+              </button>
+              <div class="run-buttons">
+                <button id="demoButton" class="button secondary">
+                  规则演示</button
+                ><button id="runButton" class="button primary">
+                  运行 pi agent
+                </button>
+              </div>
+            </div>
+            <p id="modelHint" class="hint"></p>
+          </div>
+        </div>
+      </main>
+      <aside class="trace-panel">
+        <div class="trace-heading">
+          <div>
+            <span class="eyebrow">执行可追溯</span>
+            <h2>智能体工作记录</h2>
+          </div>
+          <span id="traceCount" class="count">0</span>
+        </div>
+        <section class="skills-area">
+          <div class="section-title"><h3>已加载技能</h3></div>
+          <div id="loadedSkills" class="skills-chips">
+            <span class="subtle">按业务阶段逐步加载</span>
+          </div>
+        </section>
+        <div id="trace" class="trace-list">
+          <div class="trace-empty">
+            读取事实、规则判定、工具核算和执行回执会记录在这里。
+          </div>
+        </div>
+      </aside>
+    </div>
+    <dialog id="dialog">
+      <div class="dialog-header">
+        <h2 id="dialogTitle"></h2>
+        <button id="closeDialog" class="icon-button" aria-label="关闭">
+          ×
+        </button>
+      </div>
+      <div id="dialogBody"></div>
+      <div id="dialogFooter" class="dialog-footer"></div>
+    </dialog>
+    <div id="toast" class="toast" role="alert" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

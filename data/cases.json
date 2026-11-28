@@ -1,0 +1,888 @@
+{
+  "schema_version": "basic-3.0",
+  "cases": [
+    {
+      "case_id": "NORMAL",
+      "title": "满减退货，退款 90 元",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-NORMAL",
+        "nickname": "陈同学",
+        "historical_orders": [],
+        "after_sales": []
+      },
+      "order_record": {
+        "order_id": "ORD-NORMAL",
+        "user_id": "U-NORMAL",
+        "order_status": "DELIVERED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-20 12:00:00",
+        "shipped_at": "2026-11-21 12:00:00",
+        "delivered_at": "2026-11-23 14:00:00",
+        "coupon_applied": {
+          "code": "FULL300_MINUS30",
+          "threshold_cny": 300,
+          "discount_cny": 30
+        },
+        "total_list_amount": 320,
+        "total_paid_amount": 290,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 200,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 181.25,
+            "unsealed": true,
+            "intact": true
+          },
+          {
+            "item_id": "I2",
+            "sku_id": "SKU-2",
+            "name": "防滑桌垫",
+            "category": "household",
+            "unit_price": 120,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 108.75,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": "SF-NORMAL",
+          "state": "SIGNED",
+          "trace_note": "包裹已签收"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "RETURN_REFUND",
+        "reason_type": "PERSONAL_NO_REASON",
+        "description": "商品已合理查验，完好，申请退回所选商品。",
+        "items": [
+          {
+            "item_id": "I2",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [
+        {
+          "evidence_id": "E1",
+          "description": "仓库与买家记录一致，商品完好。",
+          "source": "WAREHOUSE",
+          "verified": true
+        }
+      ],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": false,
+        "cancellation_confirmed": false,
+        "inspection_passed": false,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "SUCCESS"
+      }
+    },
+    {
+      "case_id": "ZERO",
+      "title": "优惠扣回后，零元退货",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-ZERO",
+        "nickname": "陈同学",
+        "historical_orders": [],
+        "after_sales": []
+      },
+      "order_record": {
+        "order_id": "ORD-ZERO",
+        "user_id": "U-ZERO",
+        "order_status": "DELIVERED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-20 12:00:00",
+        "shipped_at": "2026-11-21 12:00:00",
+        "delivered_at": "2026-11-23 14:00:00",
+        "coupon_applied": {
+          "code": "FULL300_MINUS30",
+          "threshold_cny": 300,
+          "discount_cny": 30
+        },
+        "total_list_amount": 310,
+        "total_paid_amount": 280,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 290,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 261.94,
+            "unsealed": true,
+            "intact": true
+          },
+          {
+            "item_id": "I2",
+            "sku_id": "SKU-2",
+            "name": "防滑桌垫",
+            "category": "household",
+            "unit_price": 20,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 18.06,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": "SF-ZERO",
+          "state": "SIGNED",
+          "trace_note": "包裹已签收"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "RETURN_REFUND",
+        "reason_type": "PERSONAL_NO_REASON",
+        "description": "商品已合理查验，完好，申请退回所选商品。",
+        "items": [
+          {
+            "item_id": "I2",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [
+        {
+          "evidence_id": "E1",
+          "description": "仓库与买家记录一致，商品完好。",
+          "source": "WAREHOUSE",
+          "verified": true
+        }
+      ],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": false,
+        "cancellation_confirmed": false,
+        "inspection_passed": false,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "SUCCESS"
+      }
+    },
+    {
+      "case_id": "HISTORY",
+      "title": "零元退货后，继续退货",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-HISTORY",
+        "nickname": "陈同学",
+        "historical_orders": [],
+        "after_sales": []
+      },
+      "order_record": {
+        "order_id": "ORD-HISTORY",
+        "user_id": "U-HISTORY",
+        "order_status": "DELIVERED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-20 12:00:00",
+        "shipped_at": "2026-11-21 12:00:00",
+        "delivered_at": "2026-11-23 14:00:00",
+        "coupon_applied": {
+          "code": "FULL300_MINUS30",
+          "threshold_cny": 300,
+          "discount_cny": 30
+        },
+        "total_list_amount": 310,
+        "total_paid_amount": 280,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 190,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 171.61,
+            "unsealed": true,
+            "intact": true
+          },
+          {
+            "item_id": "I2",
+            "sku_id": "SKU-2",
+            "name": "防滑桌垫",
+            "category": "household",
+            "unit_price": 100,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 90.32,
+            "unsealed": true,
+            "intact": true
+          },
+          {
+            "item_id": "I3",
+            "sku_id": "SKU-3",
+            "name": "桌面置物架",
+            "category": "household",
+            "unit_price": 20,
+            "qty": 1,
+            "processed_qty": 1,
+            "prorated_paid": 18.07,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": "SF-HISTORY",
+          "state": "SIGNED",
+          "trace_note": "包裹已签收"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "RETURN_REFUND",
+        "reason_type": "PERSONAL_NO_REASON",
+        "description": "此前小件已完成零元退货，现在申请退回桌垫。",
+        "items": [
+          {
+            "item_id": "I2",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [
+        {
+          "evidence_id": "E1",
+          "description": "仓库与买家记录一致，商品完好。",
+          "source": "WAREHOUSE",
+          "verified": true
+        }
+      ],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": false,
+        "cancellation_confirmed": false,
+        "inspection_passed": false,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "SUCCESS"
+      }
+    },
+    {
+      "case_id": "CANCEL",
+      "title": "未发货整单取消",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-CANCEL",
+        "nickname": "陈同学",
+        "historical_orders": [],
+        "after_sales": []
+      },
+      "order_record": {
+        "order_id": "ORD-CANCEL",
+        "user_id": "U-CANCEL",
+        "order_status": "PAID_UNSHIPPED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-20 12:00:00",
+        "shipped_at": null,
+        "delivered_at": null,
+        "coupon_applied": null,
+        "total_list_amount": 100,
+        "total_paid_amount": 100,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 80,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 80,
+            "unsealed": true,
+            "intact": true
+          },
+          {
+            "item_id": "I2",
+            "sku_id": "SKU-2",
+            "name": "防滑桌垫",
+            "category": "household",
+            "unit_price": 20,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 20,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": null,
+          "state": "NOT_SHIPPED",
+          "trace_note": "已付款，仓库尚未发货"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "REFUND_ONLY",
+        "reason_type": "NOT_RECEIVED",
+        "description": "地址填错，申请整单取消。",
+        "items": [
+          {
+            "item_id": "I1",
+            "qty": 1
+          },
+          {
+            "item_id": "I2",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [
+        {
+          "evidence_id": "E1",
+          "description": "仓库与买家记录一致，商品完好。",
+          "source": "WAREHOUSE",
+          "verified": true
+        }
+      ],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": false,
+        "cancellation_confirmed": false,
+        "inspection_passed": false,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "SUCCESS"
+      }
+    },
+    {
+      "case_id": "EXPIRED",
+      "title": "超出七天，核实其他售后事由",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-EXPIRED",
+        "nickname": "陈同学",
+        "historical_orders": [],
+        "after_sales": []
+      },
+      "order_record": {
+        "order_id": "ORD-EXPIRED",
+        "user_id": "U-EXPIRED",
+        "order_status": "DELIVERED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-12 12:00:00",
+        "shipped_at": "2026-11-13 12:00:00",
+        "delivered_at": "2026-11-15 14:00:00",
+        "coupon_applied": null,
+        "total_list_amount": 80,
+        "total_paid_amount": 80,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 80,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 80,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": "SF-EXPIRED",
+          "state": "SIGNED",
+          "trace_note": "包裹已签收"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "RETURN_REFUND",
+        "reason_type": "PERSONAL_NO_REASON",
+        "description": "商品已合理查验，完好，申请退回所选商品。",
+        "items": [
+          {
+            "item_id": "I1",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [
+        {
+          "evidence_id": "E1",
+          "description": "仓库与买家记录一致，商品完好。",
+          "source": "WAREHOUSE",
+          "verified": true
+        }
+      ],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": false,
+        "cancellation_confirmed": false,
+        "inspection_passed": false,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "SUCCESS"
+      }
+    },
+    {
+      "case_id": "QUALITY",
+      "title": "质量问题，部分退款人工核定",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-QUALITY",
+        "nickname": "陈同学",
+        "historical_orders": [],
+        "after_sales": []
+      },
+      "order_record": {
+        "order_id": "ORD-QUALITY",
+        "user_id": "U-QUALITY",
+        "order_status": "DELIVERED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-20 12:00:00",
+        "shipped_at": "2026-11-21 12:00:00",
+        "delivered_at": "2026-11-23 14:00:00",
+        "coupon_applied": {
+          "code": "FULL300_MINUS30",
+          "threshold_cny": 300,
+          "discount_cny": 30
+        },
+        "total_list_amount": 320,
+        "total_paid_amount": 290,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 200,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 181.25,
+            "unsealed": true,
+            "intact": true
+          },
+          {
+            "item_id": "I2",
+            "sku_id": "SKU-2",
+            "name": "防滑桌垫",
+            "category": "household",
+            "unit_price": 120,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 108.75,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": "SF-QUALITY",
+          "state": "SIGNED",
+          "trace_note": "包裹已签收"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "RETURN_REFUND",
+        "reason_type": "QUALITY_ISSUE",
+        "description": "桌垫到货破损，申请部分退款。",
+        "items": [
+          {
+            "item_id": "I2",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [
+        {
+          "evidence_id": "E1",
+          "description": "仓库核对到货破损记录，确认商家责任。",
+          "source": "WAREHOUSE",
+          "verified": true
+        }
+      ],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": true,
+        "cancellation_confirmed": false,
+        "inspection_passed": false,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "SUCCESS"
+      }
+    },
+    {
+      "case_id": "RISK",
+      "title": "近三十天多订单仅退款",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-RISK",
+        "nickname": "陈同学",
+        "historical_orders": [
+          {
+            "order_id": "H-0",
+            "paid_at": "2026-11-10 10:00:00",
+            "total_paid_amount": 50
+          },
+          {
+            "order_id": "H-1",
+            "paid_at": "2026-11-11 10:00:00",
+            "total_paid_amount": 50
+          },
+          {
+            "order_id": "H-2",
+            "paid_at": "2026-11-12 10:00:00",
+            "total_paid_amount": 50
+          }
+        ],
+        "after_sales": [
+          {
+            "ticket_id": "HT-0",
+            "order_id": "H-0",
+            "created_at": "2026-11-12 10:00:00",
+            "service_type": "REFUND_ONLY",
+            "status": "已受理"
+          },
+          {
+            "ticket_id": "HT-1",
+            "order_id": "H-1",
+            "created_at": "2026-11-13 10:00:00",
+            "service_type": "REFUND_ONLY",
+            "status": "已受理"
+          },
+          {
+            "ticket_id": "HT-2",
+            "order_id": "H-2",
+            "created_at": "2026-11-14 10:00:00",
+            "service_type": "REFUND_ONLY",
+            "status": "已受理"
+          }
+        ]
+      },
+      "order_record": {
+        "order_id": "ORD-RISK",
+        "user_id": "U-RISK",
+        "order_status": "DELIVERED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-20 12:00:00",
+        "shipped_at": "2026-11-21 12:00:00",
+        "delivered_at": "2026-11-23 14:00:00",
+        "coupon_applied": null,
+        "total_list_amount": 80,
+        "total_paid_amount": 80,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 80,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 80,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": "SF-RISK",
+          "state": "SIGNED",
+          "trace_note": "包裹已签收"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "REFUND_ONLY",
+        "reason_type": "QUALITY_ISSUE",
+        "description": "商品到货破损，申请不用退货退款。",
+        "items": [
+          {
+            "item_id": "I1",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [
+        {
+          "evidence_id": "E1",
+          "description": "仓库与买家记录一致，商品完好。",
+          "source": "WAREHOUSE",
+          "verified": true
+        }
+      ],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": true,
+        "cancellation_confirmed": false,
+        "inspection_passed": false,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "SUCCESS"
+      }
+    },
+    {
+      "case_id": "EVIDENCE",
+      "title": "缺少必要凭证，继续原申请",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-EVIDENCE",
+        "nickname": "陈同学",
+        "historical_orders": [],
+        "after_sales": []
+      },
+      "order_record": {
+        "order_id": "ORD-EVIDENCE",
+        "user_id": "U-EVIDENCE",
+        "order_status": "DELIVERED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-20 12:00:00",
+        "shipped_at": "2026-11-21 12:00:00",
+        "delivered_at": "2026-11-23 14:00:00",
+        "coupon_applied": null,
+        "total_list_amount": 80,
+        "total_paid_amount": 80,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 80,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 80,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": "SF-EVIDENCE",
+          "state": "SIGNED",
+          "trace_note": "包裹已签收"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "RETURN_REFUND",
+        "reason_type": "QUALITY_ISSUE",
+        "description": "收纳盒好像有问题，希望退货。",
+        "items": [
+          {
+            "item_id": "I1",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": false,
+        "cancellation_confirmed": false,
+        "inspection_passed": false,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "SUCCESS"
+      }
+    },
+    {
+      "case_id": "UNKNOWN",
+      "title": "支付结果未知，查询原请求",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-UNKNOWN",
+        "nickname": "陈同学",
+        "historical_orders": [],
+        "after_sales": []
+      },
+      "order_record": {
+        "order_id": "ORD-UNKNOWN",
+        "user_id": "U-UNKNOWN",
+        "order_status": "DELIVERED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-20 12:00:00",
+        "shipped_at": "2026-11-21 12:00:00",
+        "delivered_at": "2026-11-23 14:00:00",
+        "coupon_applied": null,
+        "total_list_amount": 80,
+        "total_paid_amount": 80,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 80,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 80,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": "SF-UNKNOWN",
+          "state": "SIGNED",
+          "trace_note": "包裹已签收"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "RETURN_REFUND",
+        "reason_type": "PERSONAL_NO_REASON",
+        "description": "商品已合理查验，完好，申请退回所选商品。",
+        "items": [
+          {
+            "item_id": "I1",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [
+        {
+          "evidence_id": "E1",
+          "description": "仓库与买家记录一致，商品完好。",
+          "source": "WAREHOUSE",
+          "verified": true
+        }
+      ],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": false,
+        "cancellation_confirmed": false,
+        "inspection_passed": true,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "UNKNOWN"
+      }
+    },
+    {
+      "case_id": "RESEND",
+      "title": "少件确认，创建补发任务",
+      "reference_now": "2026-11-28 10:00:00",
+      "buyer_profile": {
+        "user_id": "U-RESEND",
+        "nickname": "陈同学",
+        "historical_orders": [],
+        "after_sales": []
+      },
+      "order_record": {
+        "order_id": "ORD-RESEND",
+        "user_id": "U-RESEND",
+        "order_status": "DELIVERED",
+        "rules_version": "3.0",
+        "currency": "CNY",
+        "paid_at": "2026-11-20 12:00:00",
+        "shipped_at": "2026-11-21 12:00:00",
+        "delivered_at": "2026-11-23 14:00:00",
+        "coupon_applied": null,
+        "total_list_amount": 80,
+        "total_paid_amount": 80,
+        "total_refunded_amount": 0,
+        "items": [
+          {
+            "item_id": "I1",
+            "sku_id": "SKU-1",
+            "name": "模块收纳盒",
+            "category": "household",
+            "unit_price": 80,
+            "qty": 1,
+            "processed_qty": 0,
+            "prorated_paid": 80,
+            "unsealed": true,
+            "intact": true
+          }
+        ],
+        "logistics": {
+          "carrier": "顺丰速运",
+          "outbound_tracking_no": "SF-RESEND",
+          "state": "SIGNED",
+          "trace_note": "包裹已签收"
+        }
+      },
+      "request": {
+        "submitted_at": "2026-11-28 09:00:00",
+        "service_type": "RESEND",
+        "reason_type": "MISSING_ITEM",
+        "description": "收到商品少了配件，确认选择补发。",
+        "items": [
+          {
+            "item_id": "I1",
+            "qty": 1
+          }
+        ]
+      },
+      "evidence_catalog": [
+        {
+          "evidence_id": "E1",
+          "description": "仓库与买家记录一致，商品完好。",
+          "source": "WAREHOUSE",
+          "verified": true
+        }
+      ],
+      "fulfillment": {
+        "ownership_verified": true,
+        "receipt_disputed": false,
+        "responsibility_confirmed": true,
+        "cancellation_confirmed": false,
+        "inspection_passed": false,
+        "zero_refund_confirmed": false,
+        "inventory_available": true,
+        "fulfillment_completed": false,
+        "payment_behavior": "SUCCESS"
+      }
+    }
+  ]
+}

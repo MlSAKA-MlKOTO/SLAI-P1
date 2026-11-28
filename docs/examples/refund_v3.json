@@ -1,0 +1,15 @@
+{
+  "rules_version": "3.0",
+  "currency": "CNY",
+  "settlement_type": "STANDARD_NO_REASON",
+  "has_pending_processing": false,
+  "goods_paid_fen": 28000,
+  "goods_refunded_fen": 0,
+  "promotion": {"threshold_fen": 30000, "discount_fen": 3000},
+  "items": [
+    {"order_item_id": "A", "unit_price_fen": 19000, "quantity": 1, "processed_quantity": 0},
+    {"order_item_id": "B", "unit_price_fen": 10000, "quantity": 1, "processed_quantity": 0},
+    {"order_item_id": "C", "unit_price_fen": 2000, "quantity": 1, "processed_quantity": 0}
+  ],
+  "return_items": [{"order_item_id": "C", "quantity": 1}]
+}

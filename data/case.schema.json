@@ -1,0 +1,557 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShopShield Basic V3 case",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "reference_now": {
+      "type": "string",
+      "format": "local-date-time",
+      "maxLength": 19,
+      "minLength": 19
+    },
+    "buyer_profile": {
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "historical_orders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "order_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "paid_at": {
+                "type": "string",
+                "format": "local-date-time",
+                "maxLength": 19,
+                "minLength": 19
+              },
+              "total_paid_amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000,
+                "multipleOf": 0.01
+              }
+            },
+            "required": [
+              "order_id",
+              "paid_at",
+              "total_paid_amount"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 1000
+        },
+        "after_sales": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ticket_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "order_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "created_at": {
+                "type": "string",
+                "format": "local-date-time",
+                "maxLength": 19,
+                "minLength": 19
+              },
+              "service_type": {
+                "type": "string",
+                "enum": [
+                  "REFUND_ONLY",
+                  "RETURN_REFUND",
+                  "EXCHANGE",
+                  "RESEND"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "ticket_id",
+              "order_id",
+              "created_at",
+              "service_type",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "user_id",
+        "nickname",
+        "historical_orders",
+        "after_sales"
+      ],
+      "additionalProperties": false
+    },
+    "order_record": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "user_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "order_status": {
+          "type": "string",
+          "enum": [
+            "PAID_UNSHIPPED",
+            "DELIVERED",
+            "IN_TRANSIT",
+            "UNPAID",
+            "REFUNDED",
+            "PARTIALLY_RETURNED"
+          ]
+        },
+        "rules_version": {
+          "type": "string",
+          "enum": [
+            "3.0"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "CNY"
+          ]
+        },
+        "paid_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "local-date-time",
+              "maxLength": 19,
+              "minLength": 19
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shipped_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "local-date-time",
+              "maxLength": 19,
+              "minLength": 19
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delivered_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "local-date-time",
+              "maxLength": 19,
+              "minLength": 19
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coupon_applied": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "threshold_cny": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000,
+                  "multipleOf": 0.01
+                },
+                "discount_cny": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000,
+                  "multipleOf": 0.01
+                }
+              },
+              "required": [
+                "code",
+                "threshold_cny",
+                "discount_cny"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total_list_amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000,
+          "multipleOf": 0.01
+        },
+        "total_paid_amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000,
+          "multipleOf": 0.01
+        },
+        "total_refunded_amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000,
+          "multipleOf": 0.01
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "sku_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "household"
+                ]
+              },
+              "unit_price": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000,
+                "multipleOf": 0.01
+              },
+              "qty": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9999
+              },
+              "processed_qty": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "prorated_paid": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000,
+                "multipleOf": 0.01
+              },
+              "unsealed": {
+                "type": "boolean"
+              },
+              "intact": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "item_id",
+              "sku_id",
+              "name",
+              "category",
+              "unit_price",
+              "qty",
+              "processed_qty",
+              "prorated_paid",
+              "unsealed",
+              "intact"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100,
+          "minItems": 1
+        },
+        "logistics": {
+          "type": "object",
+          "properties": {
+            "carrier": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "outbound_tracking_no": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "NOT_SHIPPED",
+                "SIGNED",
+                "IN_TRANSIT"
+              ]
+            },
+            "trace_note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "carrier",
+            "outbound_tracking_no",
+            "state",
+            "trace_note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "order_id",
+        "user_id",
+        "order_status",
+        "rules_version",
+        "currency",
+        "paid_at",
+        "shipped_at",
+        "delivered_at",
+        "coupon_applied",
+        "total_list_amount",
+        "total_paid_amount",
+        "total_refunded_amount",
+        "items",
+        "logistics"
+      ],
+      "additionalProperties": false
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "submitted_at": {
+          "type": "string",
+          "format": "local-date-time",
+          "maxLength": 19,
+          "minLength": 19
+        },
+        "service_type": {
+          "type": "string",
+          "enum": [
+            "REFUND_ONLY",
+            "RETURN_REFUND",
+            "EXCHANGE",
+            "RESEND"
+          ]
+        },
+        "reason_type": {
+          "type": "string",
+          "enum": [
+            "PERSONAL_NO_REASON",
+            "QUALITY_ISSUE",
+            "MISSING_ITEM",
+            "WRONG_ITEM",
+            "NOT_RECEIVED"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "qty": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9999
+              }
+            },
+            "required": [
+              "item_id",
+              "qty"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "submitted_at",
+        "service_type",
+        "reason_type",
+        "description",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "evidence_catalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "BUYER",
+              "WAREHOUSE",
+              "LOGISTICS"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "description",
+          "source",
+          "verified"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "fulfillment": {
+      "type": "object",
+      "properties": {
+        "ownership_verified": {
+          "type": "boolean"
+        },
+        "receipt_disputed": {
+          "type": "boolean"
+        },
+        "responsibility_confirmed": {
+          "type": "boolean"
+        },
+        "cancellation_confirmed": {
+          "type": "boolean"
+        },
+        "inspection_passed": {
+          "type": "boolean"
+        },
+        "zero_refund_confirmed": {
+          "type": "boolean"
+        },
+        "inventory_available": {
+          "type": "boolean"
+        },
+        "fulfillment_completed": {
+          "type": "boolean"
+        },
+        "payment_behavior": {
+          "type": "string",
+          "enum": [
+            "SUCCESS",
+            "UNKNOWN",
+            "FAILURE"
+          ]
+        }
+      },
+      "required": [
+        "ownership_verified",
+        "receipt_disputed",
+        "responsibility_confirmed",
+        "cancellation_confirmed",
+        "inspection_passed",
+        "zero_refund_confirmed",
+        "inventory_available",
+        "fulfillment_completed",
+        "payment_behavior"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "case_id",
+    "title",
+    "reference_now",
+    "buyer_profile",
+    "order_record",
+    "request",
+    "evidence_catalog",
+    "fulfillment"
+  ],
+  "additionalProperties": false
+}
