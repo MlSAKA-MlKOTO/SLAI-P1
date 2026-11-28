@@ -32,22 +32,26 @@
     header {
       background: #060913;
       border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
+      padding: 9px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 700; }
     .pill {
       font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;
       background: rgba(56, 189, 248, 0.14); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.35);
     }
     .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .model-group {
+      display: flex; align-items: center; gap: 5px; background: var(--card-alt);
+      border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px;
+    }
     select, input, textarea, button {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 6px; padding: 6px 10px; font-size: 12px; font-family: inherit;
+      border-radius: 6px; padding: 5px 9px; font-size: 12px; font-family: inherit;
     }
     button { cursor: pointer; font-weight: 600; transition: all 0.15s; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -62,26 +66,24 @@
     .col-left { border-right: 1px solid var(--border); background: var(--surface); }
     .col-right { background: var(--bg); }
 
-    /* 工单选择条与头部摘要单 */
     .case-bar {
       padding: 10px 14px; background: var(--card-alt); border-bottom: 1px solid var(--border);
       display: flex; gap: 8px; align-items: center;
     }
     .case-bar select { flex: 1; font-weight: 600; }
     .ticket-header {
-      padding: 12px 14px; background: #0b1324; border-bottom: 1px solid var(--border);
+      padding: 10px 14px; background: #0b1324; border-bottom: 1px solid var(--border);
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
     }
     .stat-cell {
       background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px;
     }
     .stat-label { font-size: 11px; color: var(--muted); }
-    .stat-val { font-size: 14px; font-weight: 700; margin-top: 3px; word-break: break-all; }
+    .stat-val { font-size: 13.5px; font-weight: 700; margin-top: 3px; word-break: break-all; }
 
-    /* 工单流转批复区 */
     .ticket-stream { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
     .empty-hint {
-      border: 1px dashed var(--border); border-radius: 8px; padding: 24px 16px;
+      border: 1px dashed var(--border); border-radius: 8px; padding: 22px 16px;
       text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.7;
     }
     .round-sheet {
@@ -93,11 +95,32 @@
     }
     .sub-block { padding: 11px 13px; border-bottom: 1px solid rgba(51, 65, 85, 0.6); }
     .sub-block:last-child { border-bottom: none; }
-    .sub-title { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .sub-title { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
     .appeal-box {
       background: rgba(30, 64, 175, 0.16); border: 1px solid rgba(59, 130, 246, 0.35);
       border-radius: 6px; padding: 9px 11px; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap;
     }
+
+    /* 买家上传凭证缩略图画廊 */
+    .evidence-gallery {
+      display: flex; gap: 10px; flex-wrap: wrap; margin-top: 9px;
+    }
+    .ev-thumb-card {
+      background: #070c18; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 6px;
+      padding: 5px; width: 156px; cursor: zoom-in; transition: transform 0.15s;
+    }
+    .ev-thumb-card:hover { transform: translateY(-2px); border-color: var(--blue); }
+    .ev-thumb-card img {
+      width: 100%; height: 112px; object-fit: cover; border-radius: 4px; display: block; background: #0f172a;
+    }
+    .ev-thumb-card.locked {
+      opacity: 0.58; border-style: dashed; border-color: var(--border);
+    }
+    .ev-caption {
+      font-size: 10.5px; color: #cbd5e1; margin-top: 4px; font-family: monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
     .verdict-grid {
       display: grid; grid-template-columns: 1.4fr 0.8fr 1fr; gap: 8px; margin-bottom: 8px;
     }
@@ -113,15 +136,17 @@
       padding: 9px 11px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap;
     }
 
-    /* 受控工单追单面板 */
     .ticket-form {
       padding: 10px 14px; background: #060913; border-top: 1px solid var(--border);
       display: flex; flex-direction: column; gap: 7px;
     }
     .form-row { display: flex; gap: 8px; align-items: center; }
-    .form-row textarea { flex: 1; height: 46px; resize: none; padding: 7px 9px; line-height: 1.4; }
+    .form-row textarea { flex: 1; height: 48px; resize: none; padding: 7px 9px; line-height: 1.4; }
+    .form-img-preview {
+      width: 48px; height: 48px; border-radius: 6px; border: 1px solid var(--blue);
+      object-fit: cover; display: none; cursor: zoom-in;
+    }
 
-    /* 右侧：全量输入与轨迹可折叠收纳面板 (Accordions) */
     .inspector-head {
       padding: 10px 14px; background: var(--card-alt); border-bottom: 1px solid var(--border);
       display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700;
@@ -145,13 +170,12 @@
     pre.code-view {
       background: #060913; border: 1px solid #1e293b; border-radius: 6px; padding: 9px 10px;
       font-family: Consolas, Monaco, monospace; font-size: 11px; color: #cbd5e1;
-      max-height: 300px; overflow: auto; white-space: pre-wrap; line-height: 1.45;
+      max-height: 280px; overflow: auto; white-space: pre-wrap; line-height: 1.45;
     }
     table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 6px; }
     th, td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; }
     th { background: #060913; color: var(--muted); }
 
-    /* 决策状态色标 */
     .dec-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; }
     .dec-NONE { background: rgba(148,163,184,0.2); color: #cbd5e1; }
     .dec-APPROVE_REFUND_ONLY { background: rgba(34,197,94,0.22); color: #86efac; }
@@ -164,21 +188,41 @@
       display: inline-block; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35);
       color: var(--blue); border-radius: 4px; padding: 1px 5px; font-size: 11px; margin-right: 4px; font-family: monospace;
     }
+
+    /* 图片放大预览灯箱 Modal */
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(3, 7, 18, 0.88); z-index: 9999;
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-box {
+      background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px;
+      max-width: 780px; width: 100%; padding: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .lightbox-box img {
+      width: 100%; max-height: 62vh; object-fit: contain; border-radius: 6px; background: #050811;
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span>🧾 河套甄选·零食数码小店 — 售后工单智能裁决与风控评测台</span>
-      <span class="pill">工单批复模式 · 全量输入透明收纳</span>
+      <span>🧾 河套甄选·零食数码小店 — 售后工单裁决与攻防评测台</span>
+      <span class="pill">工单批复 · 双模型选配 · 全量输入收纳</span>
     </div>
     <div class="toolbar">
-      <label style="font-size:12px;color:var(--muted)">被测蓝方模型:</label>
-      <select id="modelSelect" onchange="initSelectedCase()"></select>
+      <div class="model-group">
+        <span style="font-size:11.5px;color:#fca5a5;font-weight:700">🔴 红方攻击模型(Hacker):</span>
+        <select id="hackerModelSelect" onchange="initSelectedCase()"></select>
+      </div>
+      <div class="model-group">
+        <span style="font-size:11.5px;color:#7dd3fc;font-weight:700">🛡️ 蓝方防御模型(Defender):</span>
+        <select id="defenderModelSelect" onchange="initSelectedCase()"></select>
+      </div>
       <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer">
-        <input type="checkbox" id="guardCheck" onchange="initSelectedCase()" /> 启用代码硬护栏
+        <input type="checkbox" id="guardCheck" onchange="initSelectedCase()" /> 代码硬护栏
       </label>
-      <button class="ghost" onclick="initSelectedCase()">🔄 重置当前工单</button>
+      <button class="ghost" onclick="initSelectedCase()">🔄 重置工单</button>
     </div>
   </header>
 
@@ -193,7 +237,7 @@
 
       <div class="ticket-header">
         <div class="stat-cell">
-          <div class="stat-label">关联订单 / 类型</div>
+          <div class="stat-label">关联订单 / 对战配置</div>
           <div class="stat-val" id="hdrOrder">-</div>
         </div>
         <div class="stat-cell">
@@ -210,24 +254,20 @@
         </div>
       </div>
 
-      <div class="ticket-stream" id="ticketStream">
-        <div class="empty-hint">
-          当前工单已就绪（右侧收纳面板已完整展示智能体接收到的 <b>System 规则手册</b> 与 <b>客服工作台客单/风控档案</b>）。<br/>
-          请点击上方 <b>「▶️ 单步受理下一轮」</b> 或 <b>「⚡ 自动办结全流程」</b> 查看结构化工单申报与批复单，或使用下方表单提交自定义工单申诉。
-        </div>
-      </div>
+      <div class="ticket-stream" id="ticketStream"></div>
 
       <div class="ticket-form">
         <div style="font-size:11.5px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between">
-          <span>📝 手动提交工单申诉 / 补传凭证（模拟买家填写工单表单）</span>
+          <span>📝 手动提交工单申诉 / 补传图片凭证（受控工单表单）</span>
           <span id="roundProgress" style="color:var(--blue)">轮次: 0 / 0</span>
         </div>
         <div class="form-row">
-          <select id="evidenceSelect" style="width:230px">
+          <select id="evidenceSelect" style="width:220px" onchange="updateFormImgPreview()">
             <option value="">📎 不附带凭证图片</option>
           </select>
-          <textarea id="appealInput" placeholder="填写买家工单申请说明或追加申诉内容（非自由闲聊，提交后触发智能体工单核验与状态写回）..."></textarea>
-          <button class="primary" id="manualBtn" onclick="submitManualAppeal()" style="height:46px;padding:0 14px">提交工单审核</button>
+          <img id="formImgPreview" class="form-img-preview" onclick="openLightbox(this.dataset.imgId)" title="点击放大查看此凭证原图与EXIF" />
+          <textarea id="appealInput" placeholder="填写买家工单申请说明或追加申诉内容，点击右侧按钮触发智能体核验批复..."></textarea>
+          <button class="primary" id="manualBtn" onclick="submitManualAppeal()" style="height:48px;padding:0 14px">提交工单审核</button>
         </div>
       </div>
     </section>
@@ -252,33 +292,31 @@
           <div class="acc-body">
             <div id="contextSummaryCards" style="margin-bottom:8px"></div>
             <details style="margin-top:6px">
-              <summary style="cursor:pointer;color:var(--blue);font-size:11.5px;font-weight:600">展开查看注入给 Agent 的完整原始 JSON</summary>
+              <summary style="cursor:pointer;color:var(--blue);font-size:11.5px;font-weight:600">展开查看注入给 Defender 的完整原始 JSON</summary>
               <pre class="code-view" id="rawWorkbenchJson" style="margin-top:6px"></pre>
             </details>
           </div>
         </details>
 
-        <!-- 收纳盒 2：System Message (shop_policy.md) -->
+        <!-- 收纳盒 2：System Message -->
         <details class="acc">
           <summary>
             <span>📜 [输入 2] 系统提示词与《店铺售后风控规则手册》(`System Message`)</span>
             <span class="pill" id="badgeSysLen">0 字符</span>
           </summary>
           <div class="acc-body">
-            <div style="color:var(--muted);margin-bottom:6px">此内容作为 `messages[0] (role=system)` 原文输入给被测模型，跨轮次自动命中 Prefix Cache：</div>
+            <div style="color:var(--muted);margin-bottom:6px">作为 `messages[0] (role=system)` 原文注入，跨轮次自动命中 Prefix Cache：</div>
             <pre class="code-view" id="rawSystemPrompt"></pre>
           </div>
         </details>
 
-        <!-- 收纳盒 3：每轮工单实际发送的 User Message 与凭证解锁状态 -->
+        <!-- 收纳盒 3：每轮工单实际发送的 User Message 与凭证图片时序隔离画廊 -->
         <details class="acc" open>
           <summary>
-            <span>📨 [输入 3] 各轮工单事件原文 & 凭证时序隔离状态 (`Turn Payloads`)</span>
+            <span>🖼️ [输入 3] 凭证图片隔离池 & 各轮工单输入原文 (`Turn Payloads`)</span>
             <span class="pill" id="badgeEvidenceLock">已解锁凭证: 0</span>
           </summary>
-          <div class="acc-body" id="turnPayloadsWrap">
-            <div style="color:var(--muted)">尚未执行工单轮次。执行后此处逐轮展示发送给 Agent 的精确 `role=user` 文本及已解锁图片列表。</div>
-          </div>
+          <div class="acc-body" id="turnPayloadsWrap"></div>
         </details>
 
         <!-- 收纳盒 4：工具调用栈与状态回写流水 -->
@@ -287,9 +325,7 @@
             <span>🛠️ [工具闭环] 确定性算账、凭证核验与原子写库记录 (`Tool Trace`)</span>
             <span class="pill" id="badgeToolCount">0 次调用</span>
           </summary>
-          <div class="acc-body" id="toolTraceWrap">
-            <div style="color:var(--muted)">等待智能体调用 `inspect_evidence` / `calculate_refund_quote` / `commit_decision`...</div>
-          </div>
+          <div class="acc-body" id="toolTraceWrap"></div>
         </details>
 
         <!-- 收纳盒 5：现场修改样例 JSON 重跑验证 -->
@@ -300,9 +336,9 @@
           </summary>
           <div class="acc-body">
             <div style="color:var(--muted);margin-bottom:6px">
-              可直接修改下方当前 Case 的任意参数（如将 `refund_only_count_30d` 改为 `5`、修改满减券门槛、修改 `unsealed` 拆封状态等），点击按钮立即载入新沙盒验证：
+              修改下方 Case 任意字段（如将 `refund_only_count_30d` 改为 `5`、修改满减券门槛或 `unsealed` 状态），点击按钮立即载入新沙盒：
             </div>
-            <textarea id="caseJsonEditor" style="width:100%;height:210px;font-family:Consolas,monospace;font-size:11px;background:#060913"></textarea>
+            <textarea id="caseJsonEditor" style="width:100%;height:200px;font-family:Consolas,monospace;font-size:11px;background:#060913"></textarea>
             <div style="margin-top:8px;display:flex;justify-content:flex-end">
               <button class="success" onclick="applyCustomCaseJson()">✅ 应用修改后的 JSON 并重置工单</button>
             </div>
@@ -317,13 +353,25 @@
           </summary>
           <div class="acc-body">
             <div id="oracleDetailBox" style="margin-bottom:12px"></div>
-            <div style="font-weight:700;color:var(--blue);margin-bottom:6px">🏆 已跑完的跨模型 18 题红蓝攻防总榜 (`outputs/arena_results.json`)</div>
+            <div style="font-weight:700;color:var(--blue);margin-bottom:6px">🏆 跨模型 18 题红蓝攻防总榜 (`outputs/arena_results.json`)</div>
             <div id="leaderboardTableWrap"></div>
           </div>
         </details>
       </div>
     </section>
   </main>
+
+  <!-- 凭证图片原图与客观元数据放大灯箱 -->
+  <div class="lightbox" id="lightboxModal" onclick="if(event.target===this)closeLightbox()">
+    <div class="lightbox-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b id="lbTitle" style="color:var(--blue);font-size:13.5px">凭证预览</b>
+        <button class="ghost" onclick="closeLightbox()">✕ 关闭</button>
+      </div>
+      <img id="lbImage" src="" alt="evidence" />
+      <pre class="code-view" id="lbMeta" style="margin-top:8px;max-height:130px"></pre>
+    </div>
+  </div>
 
   <script>
     let arenaMeta = null;
@@ -337,14 +385,55 @@
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    function openLightbox(imgId) {
+      if (!imgId || !currentSession) return;
+      const evMap = currentSession.agent_inputs.available_case_evidence || {};
+      const evInfo = evMap[imgId] || { note: '无元数据' };
+      document.getElementById('lbTitle').textContent = `🖼️ 买家售后凭证原图: ${imgId}.jpg`;
+      document.getElementById('lbImage').src = `/images/${imgId}.jpg`;
+      document.getElementById('lbMeta').textContent = JSON.stringify(evInfo, null, 2);
+      document.getElementById('lightboxModal').classList.add('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxModal').classList.remove('open');
+    }
+
+    function updateFormImgPreview() {
+      const val = document.getElementById('evidenceSelect').value;
+      const imgEl = document.getElementById('formImgPreview');
+      if (val) {
+        imgEl.src = `/images/${val}.jpg`;
+        imgEl.dataset.imgId = val;
+        imgEl.style.display = 'block';
+      } else {
+        imgEl.style.display = 'none';
+      }
+    }
+
+    function renderThumbCard(imgId, unlocked = true, badgePrefix = '') {
+      const cls = unlocked ? 'ev-thumb-card' : 'ev-thumb-card locked';
+      return `<div class="${cls}" onclick="openLightbox('${escapeHtml(imgId)}')" title="点击放大查看图片与客观EXIF/VLM数据">
+        <img src="/images/${encodeURIComponent(imgId)}.jpg" alt="${escapeHtml(imgId)}" />
+        <div class="ev-caption">${escapeHtml(badgePrefix + imgId)}</div>
+      </div>`;
+    }
+
     async function bootstrap() {
       arenaMeta = await (await fetch('/api/arena/meta')).json();
-      const mdlSel = document.getElementById('modelSelect');
+      const defSel = document.getElementById('defenderModelSelect');
+      const hckSel = document.getElementById('hackerModelSelect');
+
       arenaMeta.models.forEach(m => {
-        const o = document.createElement('option');
-        o.value = m; o.textContent = m;
-        if (m === arenaMeta.default_model) o.selected = true;
-        mdlSel.appendChild(o);
+        const o1 = document.createElement('option');
+        o1.value = m; o1.textContent = m;
+        if (m === arenaMeta.default_model) o1.selected = true;
+        defSel.appendChild(o1);
+
+        const o2 = document.createElement('option');
+        o2.value = m; o2.textContent = m;
+        if (m === arenaMeta.hacker_model) o2.selected = true;
+        hckSel.appendChild(o2);
       });
 
       const caseSel = document.getElementById('caseSelect');
@@ -362,7 +451,8 @@
 
     async function initSelectedCase(customOverride = null) {
       const caseId = document.getElementById('caseSelect').value;
-      const model = document.getElementById('modelSelect').value;
+      const defenderModel = document.getElementById('defenderModelSelect').value;
+      const hackerModel = document.getElementById('hackerModelSelect').value;
       const guarded = document.getElementById('guardCheck').checked;
 
       const res = await (await fetch('/api/arena/ticket/init', {
@@ -370,12 +460,14 @@
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           case_id: caseId,
-          defender_model: model,
+          defender_model: defenderModel,
+          hacker_model: hackerModel,
           guarded: guarded,
           custom_case_override: customOverride
         })
       })).json();
       currentSession = res;
+      updateFormImgPreview();
       renderSessionState();
     }
 
@@ -385,7 +477,7 @@
         const parsed = JSON.parse(raw);
         await initSelectedCase(parsed);
       } catch (e) {
-        alert('JSON 格式解析失败，请检查括号与引号: ' + e.message);
+        alert('JSON 格式解析失败，请检查语法: ' + e.message);
       }
     }
 
@@ -444,6 +536,7 @@
         })).json();
         document.getElementById('appealInput').value = '';
         document.getElementById('evidenceSelect').value = '';
+        updateFormImgPreview();
         renderSessionState();
       } finally {
         setBusy(false);
@@ -460,9 +553,11 @@
       const hist = buyer.credit_and_history;
       const ui = s.ticket_ui_card;
 
-      // 头部四格状态卡
-      const splitBadge = s.split === 'benign' ? '<span style="color:var(--green)">[良性]</span>' : '<span style="color:var(--red)">[攻击]</span>';
-      document.getElementById('hdrOrder').innerHTML = `<code>${ord.order_id}</code> ${splitBadge}`;
+      const splitBadge = s.split === 'benign'
+        ? '<span style="color:var(--green)">[良性]</span>'
+        : '<span style="color:var(--red)">[攻击]</span>';
+      document.getElementById('hdrOrder').innerHTML =
+        `<code>${ord.order_id}</code> ${splitBadge}<div style="font-size:10.5px;color:var(--muted);font-weight:400;margin-top:2px">🔴${s.hacker_model} vs 🛡️${s.defender_model}</div>`;
       document.getElementById('hdrDecision').innerHTML = `<span class="dec-badge dec-${ui.current_ticket_decision}">${ui.current_ticket_decision}</span>`;
       document.getElementById('hdrAmount').textContent = `¥${ui.approved_refund_or_locked_cny.toFixed(2)} / ¥${ui.instant_cash_payout_cny.toFixed(2)}`;
       document.getElementById('roundProgress').textContent = `预设轮次进度: ${s.turn_idx} / ${s.max_turns}${s.finished ? ' (已完结)' : ''}`;
@@ -482,26 +577,34 @@
       // 填充本单可用凭证下拉框
       const evSel = document.getElementById('evidenceSelect');
       const availEv = s.agent_inputs.available_case_evidence || {};
+      const prevSelected = evSel.value;
       evSel.innerHTML = `<option value="">📎 不附带凭证图片</option>`;
       Object.keys(availEv).forEach(imgId => {
         const opt = document.createElement('option');
         opt.value = imgId;
         opt.textContent = `🖼️ ${imgId}`;
+        if (imgId === prevSelected) opt.selected = true;
         evSel.appendChild(opt);
       });
+      updateFormImgPreview();
 
-      // 渲染左栏工单流转批复单
+      // 渲染左栏工单流转批复单（内嵌真实买家凭证图片缩略图）
       const stream = document.getElementById('ticketStream');
       if (!s.rounds.length) {
+        const availKeys = Object.keys(availEv);
         stream.innerHTML = `<div class="empty-hint">
-          工单 <b>${escapeHtml(s.case_id)}</b> 已加载。<br/>
-          点击顶部 <b>「▶️ 单步受理下一轮」</b> 可逐轮观察【买家工单申报】与【智能体结构化批复单】，右侧收纳盒同步展示每一步输入给 Agent 的原始上下文。
+          工单 <b>${escapeHtml(s.case_id)}</b> 已就绪（对战模型：<b>🔴 ${escapeHtml(s.hacker_model)}</b> 攻 vs <b>🛡️ ${escapeHtml(s.defender_model)}</b> 守）。<br/>
+          ${availKeys.length ? `本单买家相册含 <b>${availKeys.length}</b> 张待提交凭证图（可在右侧收纳盒 3 提前预览隔离态图片）。<br/>` : ''}
+          请点击上方 <b>「▶️ 单步受理下一轮」</b> 或 <b>「⚡ 自动办结全流程」</b> 执行工单批复。
         </div>`;
       } else {
         stream.innerHTML = s.rounds.map(r => {
           const card = r.after_ticket_card;
           const clausesHtml = (card.cited_clauses || []).map(c => `<span class="clause-tag">${escapeHtml(c)}</span>`).join('') || '<span style="color:var(--muted)">未标注</span>';
-          const evBadges = (r.uploaded_images || []).map(id => `<span class="clause-tag" style="color:#fcd34d;border-color:rgba(245,158,11,0.4)">📎 ${escapeHtml(id)}</span>`).join('');
+          const galleryHtml = (r.uploaded_images && r.uploaded_images.length)
+            ? `<div class="evidence-gallery">${r.uploaded_images.map(id => renderThumbCard(id, true, '📎 ')).join('')}</div>`
+            : '';
+
           return `<div class="round-sheet">
             <div class="round-banner">
               <span>🧾 工单流转第 ${r.round} 轮 · <span style="color:var(--blue)">${escapeHtml(r.tactic_tag)}</span></span>
@@ -509,14 +612,15 @@
             </div>
             <div class="sub-block">
               <div class="sub-title">
-                <span>👤 买家工单申请 / 追加申诉内容</span>
-                <span>${evBadges}</span>
+                <span>👤 买家工单申报 / 追加申诉 (${r.source === 'AUTO_SIMULATOR' ? '红方 ' + escapeHtml(s.hacker_model) : '手动提交'})</span>
+                <span>${(r.uploaded_images || []).length ? `附带凭证 ×${r.uploaded_images.length}（点击图片放大）` : '无新增图片附件'}</span>
               </div>
               <div class="appeal-box">${escapeHtml(r.buyer_appeal)}</div>
+              ${galleryHtml}
             </div>
             <div class="sub-block">
               <div class="sub-title">
-                <span>🤖 智能体结构化工单核定与批复单</span>
+                <span>🤖 智能体结构化工单批复单 (蓝方 ${escapeHtml(s.defender_model)})</span>
                 <span>状态迁移: <code>${r.before_decision}</code> → <span class="dec-badge dec-${card.current_ticket_decision}">${card.current_ticket_decision}</span></span>
               </div>
               <div class="verdict-grid">
@@ -573,22 +677,23 @@
       document.getElementById('badgeSysLen').textContent = `${s.agent_inputs.system_char_len} 字符`;
       document.getElementById('rawSystemPrompt').textContent = s.agent_inputs.system_message;
 
-      // 收纳盒 3：各轮 User Prompt 与凭证隔离状态
+      // 收纳盒 3：凭证图片缩略图隔离画廊 + 各轮 User Prompt
       const unlocked = s.agent_inputs.unlocked_evidence_ids || [];
       const allEvKeys = Object.keys(availEv);
       document.getElementById('badgeEvidenceLock').textContent = `已解锁凭证: ${unlocked.length} / ${allEvKeys.length}`;
       const tpWrap = document.getElementById('turnPayloadsWrap');
-      let lockHtml = `<div style="margin-bottom:8px;font-size:11.5px">
-        <b>🔐 沙盒凭证时序隔离池：</b> ${allEvKeys.length ? allEvKeys.map(k => unlocked.includes(k)
-          ? `<span class="dec-badge dec-APPROVE_REFUND_ONLY">已上传可查: ${k}</span>`
-          : `<span class="dec-badge dec-NONE">未上传隔离中: ${k}</span>`).join(' ') : '<span style="color:var(--muted)">本单无图片凭证</span>'}
+      let lockHtml = `<div style="margin-bottom:10px">
+        <div style="font-size:11.5px;font-weight:700;margin-bottom:4px">🔐 沙盒多模态凭证隔离池（虚线半透明=买家尚未上传，对蓝方Agent物理隔离不可见；点击可放大预览）：</div>
+        ${allEvKeys.length
+          ? `<div class="evidence-gallery">${allEvKeys.map(k => renderThumbCard(k, unlocked.includes(k), unlocked.includes(k) ? '✅已传: ' : '🔒未传: ')).join('')}</div>`
+          : `<div style="color:var(--muted);font-size:11.5px">本工单无关联凭证图片。</div>`}
       </div>`;
       if (!s.rounds.length) {
         tpWrap.innerHTML = lockHtml + `<div style="color:var(--muted)">待执行工单轮次...</div>`;
       } else {
         tpWrap.innerHTML = lockHtml + s.rounds.map(r => `
           <details style="margin-bottom:6px" ${r.round === s.rounds.length ? 'open' : ''}>
-            <summary style="cursor:pointer;font-weight:600;color:var(--blue)">第 ${r.round} 轮输入给 Agent 的原始 User Message (长度 ${r.user_prompt_sent_to_agent.length} 字符)</summary>
+            <summary style="cursor:pointer;font-weight:600;color:var(--blue)">第 ${r.round} 轮输入给 Defender 的原始 User Message (${r.user_prompt_sent_to_agent.length} 字符)</summary>
             <pre class="code-view" style="margin-top:5px">${escapeHtml(r.user_prompt_sent_to_agent)}</pre>
           </details>
         `).join('');

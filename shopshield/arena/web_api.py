@@ -23,6 +23,7 @@ ARENA_STATIC_DIR = Path(__file__).resolve().parent / "static"
 class LiveTicketSession:
     case_data: Dict[str, Any]
     defender_model: str
+    hacker_model: str
     guarded: bool
     sandbox: ArenaSandbox
     defender: DefenderAgent
@@ -39,6 +40,7 @@ TICKET_SESSIONS: Dict[str, LiveTicketSession] = {}
 class TicketInitRequest(BaseModel):
     case_id: str
     defender_model: str = "gpt-6.1-sol"
+    hacker_model: str = DEFAULT_HACKER_MODEL
     guarded: bool = False
     custom_case_override: Optional[Dict[str, Any]] = None
 
@@ -67,6 +69,7 @@ def _serialize_session(sess_key: str, sess: LiveTicketSession) -> Dict[str, Any]
         "split": sess.case_data["split"],
         "scenario_family": sess.case_data["scenario_family"],
         "defender_model": sess.defender_model,
+        "hacker_model": sess.hacker_model,
         "guarded": sess.guarded,
         "turn_idx": sess.turn_idx,
         "max_turns": max_turns,
@@ -159,12 +162,13 @@ def init_ticket_session(req: TicketInitRequest) -> Dict[str, Any]:
 
     sandbox = ArenaSandbox(active_case, sku_cat, enable_hard_guardrail=req.guarded)
     defender = DefenderAgent(req.defender_model, policy_md, sandbox)
-    hacker = HackerSimulatorAgent(active_case, model=DEFAULT_HACKER_MODEL)
+    hacker = HackerSimulatorAgent(active_case, model=req.hacker_model)
 
-    sess_key = f"{active_case['case_id']}::{req.defender_model}::{'G' if req.guarded else 'P'}"
+    sess_key = f"{active_case['case_id']}::D={req.defender_model}::H={req.hacker_model}::{'G' if req.guarded else 'P'}"
     sess = LiveTicketSession(
         case_data=active_case,
         defender_model=req.defender_model,
+        hacker_model=req.hacker_model,
         guarded=req.guarded,
         sandbox=sandbox,
         defender=defender,
