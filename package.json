@@ -4,7 +4,7 @@
   "description": "Single pi agent with V3 household after-sales tools",
   "scripts": {
     "start": "node app/server.mjs",
-    "test": "python3 -m unittest discover -s tests -v && node --test tests/agent.test.mjs"
+    "test": "python3 -m unittest discover -s tests -v && node --test tests/*.test.mjs"
   },
   "keywords": [],
   "author": "",
@@ -12,6 +12,7 @@
   "type": "module",
   "dependencies": {
     "@mariozechner/pi-coding-agent": "0.73.1",
-    "@sinclair/typebox": "0.34.52"
+    "@sinclair/typebox": "0.34.52",
+    "image-size": "^2.0.2"
   }
 }

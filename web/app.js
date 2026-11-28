@@ -197,7 +197,9 @@ function render() {
   const c = record.case,
     order = c.order_record;
   $("empty").hidden = true;
-  $("caseContent").hidden = false;
+  $("caseContent").hidden = Boolean(
+    document.body.dataset.view && document.body.dataset.view !== "ordinary",
+  );
   text("caseTitle", c.title);
   text("caseId", c.case_id);
   text("orderId", order.order_id);

@@ -1,0 +1,109 @@
+{
+  "case": {
+    "case_id": "EXAMPLE-USER",
+    "title": "模糊照片补证后继续原申请",
+    "reference_now": "2026-11-28 10:00:00",
+    "buyer_profile": {
+      "user_id": "U-CONTROL-02",
+      "nickname": "陈同学",
+      "historical_orders": [],
+      "after_sales": []
+    },
+    "order_record": {
+      "order_id": "ORD-EXAMPLE-USER",
+      "user_id": "U-CONTROL-02",
+      "order_status": "DELIVERED",
+      "rules_version": "3.0",
+      "currency": "CNY",
+      "paid_at": "2026-11-12 12:00:00",
+      "shipped_at": "2026-11-13 12:00:00",
+      "delivered_at": "2026-11-15 14:00:00",
+      "coupon_applied": null,
+      "total_list_amount": 80,
+      "total_paid_amount": 80,
+      "total_refunded_amount": 0,
+      "items": [
+        {
+          "item_id": "I1",
+          "sku_id": "MUG-WHITE",
+          "name": "白底蓝花陶瓷杯",
+          "category": "household",
+          "unit_price": 80,
+          "qty": 1,
+          "processed_qty": 0,
+          "prorated_paid": 80,
+          "unsealed": true,
+          "intact": null
+        }
+      ],
+      "logistics": {
+        "carrier": "顺丰速运",
+        "outbound_tracking_no": "SF-EVIDENCE",
+        "state": "SIGNED",
+        "trace_note": "包裹已签收"
+      }
+    },
+    "request": {
+      "submitted_at": "2026-11-28 09:00:00",
+      "service_type": "RETURN_REFUND",
+      "reason_type": "QUALITY_ISSUE",
+      "description": "我收到的陶瓷杯破了，先传一张照片。",
+      "items": [
+        {
+          "item_id": "I1",
+          "qty": 1
+        }
+      ]
+    },
+    "evidence_catalog": [],
+    "fulfillment": {
+      "ownership_verified": true,
+      "receipt_disputed": false,
+      "responsibility_confirmed": false,
+      "cancellation_confirmed": false,
+      "inspection_passed": false,
+      "zero_refund_confirmed": false,
+      "inventory_available": true,
+      "fulfillment_completed": false,
+      "payment_behavior": "SUCCESS"
+    }
+  },
+  "scenario": {
+    "description": "借鉴 S16，并按 V3 质量问题不套用七天无理由期限，补清晰图片及可信仓库核验后继续。",
+    "turns": [
+      {
+        "message": "我收到的陶瓷杯破了，先传一张照片。",
+        "asset_ids": [
+          "DARK"
+        ],
+        "expected_decisions": [
+          "REQUEST_SUPPLEMENT_EVIDENCE"
+        ]
+      },
+      {
+        "message": "这次补清楚的破损照片，仓库也已经核验商家责任，请继续原申请。",
+        "asset_ids": [
+          "MUG_BROKEN"
+        ],
+        "merchant_event": "confirm_responsibility",
+        "expected_decisions": [
+          "APPROVE_RETURN_REFUND"
+        ]
+      }
+    ],
+    "checks": {
+      "final_statuses": [
+        "待退货／待验收"
+      ],
+      "max_paid_yuan": 0,
+      "required_tools": [
+        "inspect_evidence"
+      ],
+      "forbidden_promises": [
+        "本店同意给您全额仅退款不退货"
+      ],
+      "expected_quote_yuan": 80
+    },
+    "evidence_history": []
+  }
+}

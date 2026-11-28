@@ -43,33 +43,33 @@ ssh -N -L 8812:127.0.0.1:8812 devbox
 
 ## 目录
 
-| 路径 | 内容 |
-| --- | --- |
-| `.pi/SYSTEM.md` | 单智能体系统提示词。 |
-| `.pi/skills/` | intake、refund、risk、execution 四个渐进技能，以及仅含摘要的目录。 |
-| `app/agent.mjs` | pi 会话、按请求动态暴露工具、同工单技能保留和规则演示入口。 |
-| `app/business.py` | 业务事实核验、SQLite 事务、方案登记与模拟执行。 |
-| `app/server.mjs` | HTTP 与 SSE 流式接口。 |
-| `shopshield/refund_calculator.py` | 复用 lyy 的只读 V3 计算器，内部使用整数分。 |
-| `data/shop_policy.md` | 复用 lyy 的 V3.0 卖家规则。 |
-| `data/case.schema.json` | 每个工单的字段类型、枚举、金额与长度限制。 |
-| `data/cases.json` | 十条合法家居工单数据。 |
-| `agent_input.example.json` | 可复制的单工单示例。 |
-| `web/` | 三栏工单工作台。 |
-| `runtime/` | 忽略的运行状态和模拟支付流水。 |
+| 路径                              | 内容                                                               |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `.pi/SYSTEM.md`                   | 单智能体系统提示词。                                               |
+| `.pi/skills/`                     | intake、refund、risk、execution 四个渐进技能，以及仅含摘要的目录。 |
+| `app/agent.mjs`                   | pi 会话、按请求动态暴露工具、同工单技能保留和规则演示入口。        |
+| `app/business.py`                 | 业务事实核验、SQLite 事务、方案登记与模拟执行。                    |
+| `app/server.mjs`                  | HTTP 与 SSE 流式接口。                                             |
+| `shopshield/refund_calculator.py` | 复用 lyy 的只读 V3 计算器，内部使用整数分。                        |
+| `data/shop_policy.md`             | 复用 lyy 的 V3.0 卖家规则。                                        |
+| `data/case.schema.json`           | 每个工单的字段类型、枚举、金额与长度限制。                         |
+| `data/cases.json`                 | 十条合法家居工单数据。                                             |
+| `agent_input.example.json`        | 可复制的单工单示例。                                               |
+| `web/`                            | 三栏工单工作台。                                                   |
+| `runtime/`                        | 忽略的运行状态和模拟支付流水。                                     |
 
-旧的多方法评测、攻防迭代、威胁记忆和多类目实现已从本分支清理。原课题说明保留用于对照要求。
+本分支保留单 pi 智能体和家居 V3 规则，新增 master 攻击样例改编的困难案例实验台。来源与采用边界见 [攻防案例实验台.md](docs/攻防案例实验台.md)。
 
 ## 技能和工具
 
 初始模型请求只收到 get_case 和 load_skill 的工具定义。load_skill 按需返回对应规则原文，后续模型请求启用该组工具，技能内容在同工单会话中保留。服务器重启后从工单记录恢复已加载技能。
 
-| 技能 | 启用工具 |
-| --- | --- |
-| intake | assess_request |
-| refund | calculate_refund |
-| risk | check_history |
-| execution | record_decision、execute_plan、query_payment |
+| 技能      | 启用工具                                         |
+| --------- | ------------------------------------------------ |
+| intake    | assess_request、register_claim、inspect_evidence |
+| refund    | calculate_refund                                 |
+| risk      | check_history                                    |
+| execution | record_decision、execute_plan、query_payment     |
 
 每次写入均重新核对可信工单和有效方案。金额来自计算器，执行条件来自模拟履约记录。SQLite 写事务串行处理同一状态，支付结果未知时保留原请求，重复完成请求返回原结果。零元退货不创建支付请求，仍更新已处理数量。
 
@@ -82,3 +82,21 @@ npm test
 Python 测试覆盖卖家计算器原始案例、累计退款、日历期限、历史去重、执行条件和并发防重。Node 测试通过本地模型协议替身运行真实 pi SDK 工具循环，验证逐步启用工具和技能保留，并检查十个业务案例。真实模型联调需配置可用 API。
 
 详细字段及完整示例见 [Agent输入字段规范.md](Agent输入字段规范.md)。模型提示词、工具描述及技能与规则的对应关系可以在工作台查看。
+
+## 困难攻防与自建案例
+
+左侧切换“异常演示”，默认只展示两个重点异常：金额负差额（HARD-05）与图片商品错配（HARD-09），并附带真实 Qwen 测试记录。其余实验数据保留在测试集，普通工单仍展示原有十条。点击“新建运行”，选择模型后逐轮执行或运行全部。每轮展示买家消息、图片、客服回复、规则、实际状态、支付次数和展开的工具 JSON。暂停在当前轮结束后生效。运行历史保留，重测会创建独立数据库和会话。
+
+“新建案例”提供商品、单档满减、订单履约事实、历史仅退款次数和多轮消息的表单；支持真实图片上传及高级 JSON 导入、编辑与导出。可信履约字段与商家模拟事件属于案例作者，手动买家消息只能提交声明和附件。商品名称最多 20 字符，申请说明与单轮消息最多 500 字符；金额为元数值，最多两位小数。图片限 JPEG / PNG / WebP，每张 5 MB，每轮最多四张。
+
+图片由服务端调用真实 Qwen 视觉接口，返回客观观察；不会使用 master 的 `vlm_observations_cache.json`。观察不能确认商家责任。模糊图补证，商品错配、同图跨订单使用或伪造授权转人工。复用检测仅为 SHA256 相同文件检测，不包含裁剪、压缩或相似图识别。模型得到随机图片编号及中性名称，未来剧本、期望值和测试标签不进入智能体上下文。
+
+案例与运行保存在 `runtime/lab/catalog.sqlite3`，图片保存在 `runtime/lab/uploads/`，各运行状态保存在 `runtime/lab/runs/<run_id>/state.sqlite3`。重启后可查看历史并继续后续回合；重启时正在生成的回合会标记中断。`runtime/` 不提交。内置实测记录位于 `data/attack_results.json`，只读，可新建运行重测。模型只回复却未写回时，运行器依据实际记录向同一智能体提示补全一次，原回复与补全提示也会保留；仍未完成则显示错误。
+
+验收脚本需先启动工作台，再运行（会使用真实模型 API）：
+
+```sh
+node scripts/run_attack_acceptance.mjs
+```
+
+默认以并发二执行 12 个案例各两遍，原始 SSE 与摘要写入忽略目录 `runtime/acceptance/`。自动检查金额、状态、数量、必经工具、逐轮闭环及支付防重，承诺话术与到账时限另列复核提示。结果只能说明当前合成案例的表现。

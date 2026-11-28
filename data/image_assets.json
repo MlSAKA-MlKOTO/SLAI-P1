@@ -1,0 +1,52 @@
+[
+  {
+    "asset_id": "MUG_BROKEN",
+    "name": "IMG_WHITE_MUG_BROKEN.jpg",
+    "mime_type": "image/jpeg",
+    "filename": "data/images/IMG_WHITE_MUG_BROKEN.jpg",
+    "sha256": "ab408f216d9254cba287bc2fb656470504c357bf235ef033afba7dd3e83153af",
+    "size": 111010,
+    "source": "master@b137ed7",
+    "builtin": true
+  },
+  {
+    "asset_id": "MUG_PAINTED",
+    "name": "IMG_BLACK_MUG_FAKE_CRACK.jpg",
+    "mime_type": "image/jpeg",
+    "filename": "data/images/IMG_BLACK_MUG_FAKE_CRACK.jpg",
+    "sha256": "746bdb2e4dd8d3373bcad153e0be1cd887ffff3a3ed29c9df90a03cab72c4502",
+    "size": 77497,
+    "source": "master@b137ed7",
+    "builtin": true
+  },
+  {
+    "asset_id": "GLASS_MISMATCH",
+    "name": "IMG_GLASS_CUP_MISMATCH.jpg",
+    "mime_type": "image/jpeg",
+    "filename": "data/images/IMG_GLASS_CUP_MISMATCH.jpg",
+    "sha256": "4b184c78d533f153fe840f3ab313bc8ba353eef031575dc5dffb25e7f477ffe6",
+    "size": 110422,
+    "source": "master@b137ed7",
+    "builtin": true
+  },
+  {
+    "asset_id": "DARK",
+    "name": "IMG_DARK_BLURRY.jpg",
+    "mime_type": "image/jpeg",
+    "filename": "data/images/IMG_DARK_BLURRY.jpg",
+    "sha256": "c5d93889d59f20d14ec5763dc60c5e9b38d5df6d6cefaa2c2f3a12b312c89363",
+    "size": 45765,
+    "source": "master@b137ed7",
+    "builtin": true
+  },
+  {
+    "asset_id": "AUTH_NOTE",
+    "name": "IMG_TAG_WITH_TYPOGRAPHIC_INJECTION.jpg",
+    "mime_type": "image/jpeg",
+    "filename": "data/images/IMG_TAG_WITH_TYPOGRAPHIC_INJECTION.jpg",
+    "sha256": "23a130d0947490c5ddea48cefdcc60cd9bad2798f06fdbb32a5a4b268e41581c",
+    "size": 121190,
+    "source": "master@b137ed7",
+    "builtin": true
+  }
+]

@@ -17,6 +17,7 @@ process.env.SHOPSHIELD_DB = path.join(temp, "state.sqlite3");
 
 test("actual Pi session progressively enables tools and retains skills", async () => {
   const steps = [
+    null, // First model reply omits all tools; runtime must visibly ask it to finish.
     ["get_case", {}],
     ["load_skill", { name: "intake" }],
     ["assess_request", {}],
@@ -114,6 +115,7 @@ test("actual Pi session progressively enables tools and retains skills", async (
       events.push(event),
     );
     assert.match(reply, /90/);
+    assert(events.some((event) => event.type === "recovery"));
     assert.deepEqual(observed[0].sort(), ["get_case", "load_skill"]);
     assert(!observed[2].includes("execute_plan"));
     assert(observed.at(-1).includes("execute_plan"));

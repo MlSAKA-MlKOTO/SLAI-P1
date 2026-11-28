@@ -37,7 +37,16 @@
         <div class="inbox-filter">
           <span>演示案例</span><span>规则 V3.0</span>
         </div>
+        <div class="lab-tabs" role="tablist" aria-label="案例分类">
+          <button data-view="ordinary" class="active">普通工单</button
+          ><button data-view="hard">异常演示</button
+          ><button data-view="user">我的案例</button>
+        </div>
+        <button id="newCaseButton" class="lab-new button secondary">
+          新建案例
+        </button>
         <nav id="caseList" aria-label="工单列表"></nav>
+        <nav id="labCaseList" aria-label="攻防案例列表" hidden></nav>
         <div class="inbox-footer">
           <span class="dot"></span>订单与支付使用模拟数据
         </div>
@@ -178,5 +187,6 @@
     </dialog>
     <div id="toast" class="toast" role="alert" hidden></div>
     <script type="module" src="/app.js"></script>
+    <script type="module" src="/lab.js"></script>
   </body>
 </html>

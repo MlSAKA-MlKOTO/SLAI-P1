@@ -1,6 +1,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { handleLab } from "./lab.mjs";
 import {
   ROOT,
   business,
@@ -31,6 +32,7 @@ async function body(req) {
 export const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
+    if (await handleLab(req, res, url)) return;
     if (req.method === "GET" && url.pathname === "/api/meta") {
       return send(res, 200, {
         runtime: runtimeInfo(),
@@ -144,6 +146,7 @@ export const server = http.createServer(async (req, res) => {
     const files = {
       "/": ["index.html", "text/html"],
       "/app.js": ["app.js", "text/javascript"],
+      "/lab.js": ["lab.js", "text/javascript"],
       "/style.css": ["style.css", "text/css"],
     };
     if (req.method === "GET" && files[url.pathname]) {

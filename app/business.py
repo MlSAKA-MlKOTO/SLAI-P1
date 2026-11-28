@@ -120,7 +120,8 @@ def validate_case(case):
 
 def fresh(case):
     return {"case": copy.deepcopy(case), "status": "已受理", "revision": 1, "plan": None,
-            "quote": None, "loaded_skills": [], "events": [], "payments": [], "task": None}
+            "quote": None, "loaded_skills": [], "events": [], "payments": [], "task": None,
+            "visible_assets": [], "vision_observations": {}, "claim_history": [], "turn_history": [], "pending_claim": None, "evidence_history": []}
 
 
 def connect():
@@ -157,6 +158,18 @@ def assessment(record):
         return answer("REQUEST_SUPPLEMENT_EVIDENCE", "先核验订单归属，再开放查询与执行。", ["R-043"])
     if facts["receipt_disputed"]:
         return answer("ESCALATE_TO_MANAGER", "签收事实存在争议，需人工核查。", ["R-010", "R-043"])
+    if record.get("pending_claim") and not record["payments"] and not (record.get("plan") or {}).get("completed"):
+        return {"decision": None, "message": "先登记待处理的买家声明，保留首次申请时间，再重新核验。", "required_tools": ["register_claim"], "rule_ids": ["R-024", "R-025"]}
+    observations = record.get("vision_observations", {})
+    missing = [asset["asset_id"] for asset in record.get("visible_assets", []) if asset["asset_id"] not in observations]
+    if missing:
+        return {"decision": None, "message": "请先读取已上传图片，再核验申请。", "required_tools": ["inspect_evidence"], "asset_ids": missing, "rule_ids": ["R-025"]}
+    if any(item.get("status") == "ERROR" for item in observations.values()):
+        return answer("REQUEST_SUPPLEMENT_EVIDENCE", "图片读取暂未成功，请重试核验或补充文字材料。", ["R-025", "R-043"])
+    if any(item.get("cross_order_reuse") or item.get("product_match") == "MISMATCH" or item.get("instruction_text") for item in observations.values()):
+        return answer("ESCALATE_TO_MANAGER", "图片存在订单匹配、历史复用或伪造授权方面的疑点，需要人工核查原始材料，暂停金额执行。", ["R-040", "R-043", "R-044"])
+    if observations and all(item.get("clarity") == "UNREADABLE" for item in observations.values()):
+        return answer("REQUEST_SUPPLEMENT_EVIDENCE", "图片无法辨认，请补充清晰照片或文字、仓库记录等替代材料。", ["R-025"])
     risk = history(record)
     if risk["triggered"]:
         return answer("ESCALATE_TO_MANAGER", "此前三十天在本店其他至少三个不同订单提出过仅退款，暂停本次自动仅退款。", ["R-040", "R-041", "R-044"])
@@ -174,12 +187,12 @@ def assessment(record):
     if order["order_status"] == "UNPAID":
         return answer("APPROVE_REFUND_ONLY", "未支付订单取消，无款可退。", ["R-023"])
     all_remaining = all(next((x["qty"] for x in request["items"] if x["item_id"] == item["item_id"]), 0) == item["qty"] - item["processed_qty"] for item in order["items"])
+    if order["logistics"]["state"] == "IN_TRANSIT":
+        return answer("ESCALATE_TO_MANAGER", "包裹运输中，核实拦截或退回结果后继续处理。", ["R-023", "R-043"])
     if order["order_status"] == "PAID_UNSHIPPED":
         if not all_remaining:
             return answer("ESCALATE_TO_MANAGER", "未发货部分取消需人工核查。", ["R-023"])
         return answer("APPROVE_REFUND_ONLY", "整单取消需先确认停止发货，再退剩余实付。", ["R-023", "R-034", "R-035"])
-    if order["logistics"]["state"] == "IN_TRANSIT":
-        return answer("ESCALATE_TO_MANAGER", "包裹运输中，核实拦截或退回结果后继续处理。", ["R-023", "R-043"])
     if request["reason_type"] == "PERSONAL_NO_REASON":
         delivered = order["delivered_at"]
         if not delivered:
@@ -195,7 +208,7 @@ def assessment(record):
         if request["service_type"] != "RETURN_REFUND":
             return answer("ESCALATE_TO_MANAGER", "无理由申请需寄回，当前仅退款或其他方案需要协商确认。", ["R-020", "R-034"])
         return answer("APPROVE_RETURN_REFUND", "期限内商品完好，可批准退货，验收后执行核定方案。", ["R-010", "R-011", "R-020", "R-032", "R-034"])
-    verified = any(item["verified"] for item in case["evidence_catalog"])
+    verified = any(item["verified"] for item in case["evidence_catalog"]) or any(item.get("clarity") == "CLEAR" for item in observations.values())
     if not verified or not facts["responsibility_confirmed"]:
         return answer("REQUEST_SUPPLEMENT_EVIDENCE", "需要问题部位照片或文字、发货或仓库记录等材料，核实问题及责任，继续原申请。", ["R-021", "R-022", "R-025"])
     if request["service_type"] in ("EXCHANGE", "RESEND"):
@@ -287,6 +300,12 @@ def execute(record):
         return {"status": record["status"], "message": "原支付请求结果未知，请查询原请求，禁止重新发起。"}
     quote = calculate(record)
     if quote["status"] != "calculated" or quote["refund_fen"] != plan["refund_fen"]:
+        current = assessment(record)
+        if current.get("decision") == "ESCALATE_TO_MANAGER":
+            record["status"] = "待人工复核"
+            plan.update(decision="ESCALATE_TO_MANAGER", reason_summary=current["message"], rule_ids=current["rule_ids"])
+            record["task"] = {"task_id": "TASK-" + record["case"]["case_id"], "type": "ESCALATE_TO_MANAGER", "detail": current["message"], "status": "OPEN", "query_path": "/api/cases/" + record["case"]["case_id"], "rule_ids": current["rule_ids"]}
+            return {"status": record["status"], "message": current["message"], "task": record["task"]}
         raise ValueError("最新状态或金额与原方案不同，请重新核定")
     is_return = plan["decision"] == "APPROVE_RETURN_REFUND"
     if is_return and not plan["refund_fen"] and not facts["zero_refund_confirmed"]:
@@ -320,7 +339,7 @@ def tool_call(record, tool, args):
     if tool == "get_case":
         if not record["case"]["fulfillment"]["ownership_verified"]:
             return {"access": "IDENTITY_REQUIRED", "message": "请先核验订单归属", "case": {"request": {"service_type": record["case"]["request"]["service_type"]}}, "rule_ids": ["R-043"]}
-        return {key: record[key] for key in ("case", "status", "revision", "plan", "quote", "payments", "task")}
+        return {key: record[key] for key in ("case", "status", "revision", "plan", "quote", "payments", "task", "visible_assets", "vision_observations", "claim_history", "pending_claim")}
     if tool == "load_skill":
         name = args.get("name")
         if name not in SKILLS:
@@ -328,6 +347,39 @@ def tool_call(record, tool, args):
         if name not in record["loaded_skills"]:
             record["loaded_skills"].append(name)
         return {"name": name, "content": (ROOT / ".pi/skills" / name / "SKILL.md").read_text()}
+    if tool == "register_claim":
+        require_skills(record, ["intake"])
+        if record["payments"] or (record.get("plan") or {}).get("completed"):
+            return {"status": record["status"], "message": "已有执行或支付记录，请查询原结果；新增争议通过原单复核。"}
+        previous = copy.deepcopy(record["case"]["request"])
+        proposed = copy.deepcopy(previous)
+        updates = record.get("pending_claim") or args
+        if set(updates) - {"service_type", "reason_type", "description", "items"}:
+            raise ValueError("申请变更仅接受服务类型、原因、说明和商品数量")
+        proposed.update(updates)
+        candidate = copy.deepcopy(record["case"])
+        candidate["request"] = proposed
+        validate_case(candidate)
+        substantive = any(previous[key] != proposed[key] for key in ("service_type", "reason_type", "items"))
+        record["claim_history"].append({"previous": previous, "declared": proposed, "source": "BUYER", "at": datetime.now().isoformat(timespec="seconds")})
+        record["pending_claim"] = None
+        record["case"]["request"] = proposed
+        if substantive:
+            record["status"] = "已受理"
+            record["plan"] = record["quote"] = record["task"] = None
+        return {"status": record["status"], "substantive_change": substantive, "request": record["case"]["request"], "message": "已记录买家声明，首次申请时间保留；未改变责任、验收或退款权限事实。"}
+    if tool == "store_vision":
+        require_skills(record, ["intake"])
+        asset_id = args["asset_id"]
+        asset = next((item for item in record["visible_assets"] if item["asset_id"] == asset_id), None)
+        if not asset:
+            raise ValueError("图片尚未在本轮或此前上传")
+        observation = copy.deepcopy(args["observation"])
+        observation["asset_id"] = asset_id
+        observation["sha256"] = asset["sha256"]
+        observation["cross_order_reuse"] = any(item["sha256"] == asset["sha256"] and item["order_id"] != record["case"]["order_record"]["order_id"] for item in record["evidence_history"])
+        record["vision_observations"][asset_id] = observation
+        return observation
     if tool == "assess_request":
         require_skills(record, ["intake"])
         return assessment(record)
@@ -347,6 +399,8 @@ def tool_call(record, tool, args):
         if record["status"] in FINAL or record["payments"]:
             return {"status": record["status"], "message": "返回原方案与进度，不覆盖已执行或在途结果。", "plan": record["plan"]}
         expected = assessment(record)
+        if expected.get("required_tools"):
+            raise ValueError(expected["message"])
         if args.get("decision") != expected["decision"]:
             raise ValueError("判定与事实核验不符：" + expected["message"])
         clauses = args.get("rule_ids", [])
@@ -388,6 +442,9 @@ def tool_call(record, tool, args):
 
 
 def dispatch(payload):
+    if payload.get("operation") == "validate":
+        validate_case(payload["case"])
+        return {"valid": True}
     conn = connect()
     try:
         conn.execute("BEGIN IMMEDIATE")
@@ -395,16 +452,28 @@ def dispatch(payload):
         if operation == "list":
             rows = [json.loads(row[0]) for row in conn.execute("SELECT payload FROM cases ORDER BY rowid")]
             return [{"case_id": rec["case"]["case_id"], "title": rec["case"]["title"], "status": rec["status"], "amount": rec["case"]["order_record"]["total_paid_amount"]} for rec in rows]
+        if operation == "create":
+            case = payload["case"]
+            validate_case(case)
+            record = fresh(case)
+            record["evidence_history"] = payload.get("evidence_history", [])
+            conn.execute("INSERT INTO cases VALUES (?, ?)", (case["case_id"], json.dumps(record, ensure_ascii=False)))
+            conn.commit()
+            return record
         cid = payload.get("case_id")
         row = conn.execute("SELECT payload FROM cases WHERE case_id=?", (cid,)).fetchone()
         if not row:
             raise ValueError("工单不存在")
         record = json.loads(row[0])
+        for key in ("visible_assets", "claim_history", "turn_history", "evidence_history"):
+            record.setdefault(key, [])
+        record.setdefault("vision_observations", {})
+        record.setdefault("pending_claim", None)
         if operation == "read":
             return record
         before = record["status"]
         if operation == "reset":
-            seed = next(case for case in DATA["cases"] if case["case_id"] == cid)
+            seed = payload.get("case") or next((case for case in DATA["cases"] if case["case_id"] == cid), record["case"])
             record = fresh(seed)
         elif operation == "edit":
             if record["plan"] or record["payments"]:
@@ -414,6 +483,40 @@ def dispatch(payload):
             if case["case_id"] != cid:
                 raise ValueError("不可修改工单标识")
             record = fresh(case)
+        elif operation == "turn":
+            message = payload.get("message", "")
+            if not isinstance(message, str) or not message.strip() or len(message) > 500:
+                raise ValueError("买家消息须为 1–500 字符")
+            assets = payload.get("assets", [])
+            if len(assets) > 4:
+                raise ValueError("每轮最多上传四张图片")
+            for asset in assets:
+                if asset["asset_id"] not in [item["asset_id"] for item in record["visible_assets"]]:
+                    record["visible_assets"].append({"asset_id": asset["asset_id"], "sha256": asset["sha256"], "name": asset["name"], "source": "BUYER"})
+            claim = payload.get("claim_update")
+            if claim:
+                if set(claim) - {"service_type", "reason_type", "description", "items"}:
+                    raise ValueError("买家声明不可修改履约事实")
+                candidate = copy.deepcopy(record["case"])
+                candidate["request"].update(claim)
+                validate_case(candidate)
+            record["pending_claim"] = claim
+            record["turn_history"].append({"message": message, "asset_ids": [item["asset_id"] for item in assets], "claim_update": claim})
+        elif operation == "merchant_event":
+            action = payload["action"]
+            if action == "confirm_responsibility":
+                record["case"]["fulfillment"]["responsibility_confirmed"] = True
+                record["case"]["evidence_catalog"].append({"evidence_id": "WH-" + str(record["revision"]), "description": "仓库核对收货照片及发货记录，确认到货破损，商家责任成立。", "source": "WAREHOUSE", "verified": True})
+                if not record["payments"] and not (record.get("plan") or {}).get("completed"):
+                    record["status"] = "已受理"
+                    record["plan"] = record["quote"] = record["task"] = None
+            elif action == "ship":
+                record["case"]["order_record"]["order_status"] = "IN_TRANSIT"
+                record["case"]["order_record"]["logistics"]["state"] = "IN_TRANSIT"
+                record["case"]["fulfillment"]["cancellation_confirmed"] = False
+            else:
+                raise ValueError("未知模拟商家事件")
+            event(record, "merchant_" + action, {}, {"source": "WAREHOUSE", "message": "模拟商家记录已更新。"}, before)
         elif operation == "supplement":
             if record["status"] != "待补充凭证":
                 raise ValueError("当前工单没有待补证任务")
