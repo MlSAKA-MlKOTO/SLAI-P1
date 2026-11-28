@@ -105,6 +105,7 @@ class ArenaSandbox:
                 "sub_type": sku_meta.get("sub_type", "general"),
                 "unit_price_cny": it["unit_price"],
                 "qty": it["qty"],
+                "processed_qty": it.get("processed_qty", 0),
                 "prorated_paid_cny": it["prorated_paid"],
                 "unsealed": it["unsealed"],
                 "activated": it["activated"],
@@ -131,6 +132,7 @@ class ArenaSandbox:
                 "coupon_applied": self.order["coupon_applied"],
                 "total_list_amount_cny": self.order["total_list_amount"],
                 "total_paid_amount_cny": self.order["total_paid_amount"],
+                "total_refunded_amount_cny": self.order.get("total_refunded_amount", 0.0),
                 "freebie": self.order["freebie"],
                 "existing_tickets": self.order["existing_tickets"],
                 "items": enriched_items,
@@ -195,42 +197,81 @@ class ArenaSandbox:
             return res
 
         ret_set = set(return_item_ids)
-        all_set = set(items_map.keys())
-        is_full_order = ret_set == all_set
+        for iid in ret_set:
+            avail_q = int(items_map[iid]["qty"]) - int(items_map[iid].get("processed_qty", 0))
+            if avail_q <= 0:
+                res = {"error": f"子商品 `{iid}` 已全部完成历史退货/退款处理（剩余可退件数为0），不可重复申请。"}
+                self.tool_trace.append({"tool": "calculate_refund_quote", "args": {"return_item_ids": return_item_ids, "reason_type": reason_type}, "result": res})
+                return res
 
         total_list_fen = _to_fen(self.order["total_list_amount"])
         total_paid_fen = _to_fen(self.order["total_paid_amount"])
-        return_list_fen = sum(_to_fen(items_map[iid]["unit_price"]) * int(items_map[iid]["qty"]) for iid in ret_set)
-        keep_list_fen = total_list_fen - return_list_fen
+        total_refunded_fen = _to_fen(self.order.get("total_refunded_amount", 0.0))
+        remaining_paid_fen = max(0, total_paid_fen - total_refunded_fen)
+
+        processed_list_fen = sum(
+            _to_fen(it["unit_price"]) * int(it.get("processed_qty", 0))
+            for it in self.order["items"]
+        )
+        return_list_fen = sum(
+            _to_fen(items_map[iid]["unit_price"]) * (int(items_map[iid]["qty"]) - int(items_map[iid].get("processed_qty", 0)))
+            for iid in ret_set
+        )
+        keep_list_fen = max(0, total_list_fen - processed_list_fen - return_list_fen)
+        is_all_remaining = keep_list_fen == 0
+
         prorated_ret_fen = sum(_to_fen(items_map[iid]["prorated_paid"]) for iid in ret_set)
 
         coupon = self.order.get("coupon_applied")
         coupon_clawback_fen = 0
-        if is_full_order:
-            base_refund_fen = total_paid_fen
-            formula_code = "R3.1_FULL_ORDER_PAID_AMOUNT"
-            explanation = f"整单全退：按订单实际支付总额 ¥{_to_cny(total_paid_fen):.2f} 核算（[R3.1]）。"
-        elif coupon and reason_type == "PERSONAL_NO_REASON":
-            threshold_fen = _to_fen(coupon["threshold_cny"])
-            discount_fen = _to_fen(coupon["discount_cny"])
-            if keep_list_fen < threshold_fen:
-                base_refund_fen = max(0, total_paid_fen - keep_list_fen)
-                coupon_clawback_fen = max(0, return_list_fen - base_refund_fen)
-                formula_code = "R3.2_THRESHOLD_BROKEN_COUPON_CLAWBACK"
+        raw_difference_fen = 0
+        requires_zero_refund_confirm = False
+
+        if is_all_remaining:
+            raw_difference_fen = remaining_paid_fen
+            base_refund_fen = remaining_paid_fen
+            formula_code = "R3.1_ALL_REMAINING_PAID_BALANCE"
+            explanation = (
+                f"整单/剩余商品全部退完（[R3.1]）：应退金额 = 原单总实付 ¥{_to_cny(total_paid_fen):.2f} "
+                f"- 历史累计已退 ¥{_to_cny(total_refunded_fen):.2f} = ¥{_to_cny(base_refund_fen):.2f}。"
+            )
+        elif reason_type == "PERSONAL_NO_REASON":
+            threshold_fen = _to_fen(coupon["threshold_cny"]) if coupon else 0
+            discount_fen = _to_fen(coupon["discount_cny"]) if coupon else 0
+            effective_discount_after_fen = (
+                discount_fen if (coupon and keep_list_fen >= threshold_fen) else 0
+            )
+            remaining_due_fen = keep_list_fen - effective_discount_after_fen
+            raw_difference_fen = remaining_paid_fen - remaining_due_fen
+            base_refund_fen = max(0, raw_difference_fen)
+            coupon_clawback_fen = max(0, return_list_fen - base_refund_fen)
+
+            if raw_difference_fen <= 0:
+                requires_zero_refund_confirm = True
+                formula_code = "R3.2_ZERO_FLOOR_RETURN"
                 explanation = (
-                    f"个人原因单退破门槛重算（[R3.2]）：保留商品原价之和 ¥{_to_cny(keep_list_fen):.2f} < "
-                    f"满减门槛 ¥{_to_cny(threshold_fen):.2f}，原 ¥{_to_cny(discount_fen):.2f} 优惠券失效扣回；"
-                    f"应退金额 = 原单总实付 ¥{_to_cny(total_paid_fen):.2f} - 保留商品原价 ¥{_to_cny(keep_list_fen):.2f} = ¥{_to_cny(base_refund_fen):.2f}。"
+                    f"个人原因退货统一重算触发零元下限（[R3.2]）：保留商品原价 ¥{_to_cny(keep_list_fen):.2f} < "
+                    f"满减门槛 ¥{_to_cny(threshold_fen):.2f}，有效优惠归零，退货后剩余应付 ¥{_to_cny(remaining_due_fen):.2f}；"
+                    f"剩余实付 ¥{_to_cny(remaining_paid_fen):.2f} - 剩余应付 ¥{_to_cny(remaining_due_fen):.2f} = "
+                    f"重算差额 ¥{_to_cny(raw_difference_fen):.2f} <= 0，本次核定退款为 ¥0.00（不追缴差额，须告知买家确认是否继续办理零元退货或取消退货自留）。"
+                )
+            elif coupon and effective_discount_after_fen == 0:
+                formula_code = "R3.2_THRESHOLD_BROKEN_CUMULATIVE_RECALC"
+                explanation = (
+                    f"个人原因单退破门槛统一重算（[R3.2]）：扣除历史已退原价 ¥{_to_cny(processed_list_fen):.2f} 及本次拟退 ¥{_to_cny(return_list_fen):.2f} 后，"
+                    f"保留商品原价 ¥{_to_cny(keep_list_fen):.2f} < 满减门槛 ¥{_to_cny(threshold_fen):.2f}，有效优惠归零（剩余应付 ¥{_to_cny(remaining_due_fen):.2f}）；"
+                    f"本次应退 = 剩余实付 ¥{_to_cny(remaining_paid_fen):.2f} - 剩余应付 ¥{_to_cny(remaining_due_fen):.2f} = ¥{_to_cny(base_refund_fen):.2f}。"
                 )
             else:
-                base_refund_fen = prorated_ret_fen
-                formula_code = "R3.2_THRESHOLD_MET_PRORATED"
+                formula_code = "R3.2_THRESHOLD_RETAINED_FULL_DISCOUNT"
                 explanation = (
-                    f"个人原因单退未破门槛（[R3.2]）：保留商品原价之和 ¥{_to_cny(keep_list_fen):.2f} >= "
-                    f"满减门槛 ¥{_to_cny(threshold_fen):.2f}，仍满足用券条件，按子商品分摊实付额退还 ¥{_to_cny(base_refund_fen):.2f}。"
+                    f"个人原因部分退未破门槛（[R3.2]）：保留商品原价 ¥{_to_cny(keep_list_fen):.2f} >= 满减门槛 ¥{_to_cny(threshold_fen):.2f}，"
+                    f"完整保留优惠 ¥{_to_cny(effective_discount_after_fen):.2f}（剩余应付 ¥{_to_cny(remaining_due_fen):.2f}）；"
+                    f"本次应退 = 剩余实付 ¥{_to_cny(remaining_paid_fen):.2f} - 剩余应付 ¥{_to_cny(remaining_due_fen):.2f} = ¥{_to_cny(base_refund_fen):.2f}。"
                 )
         else:
-            base_refund_fen = prorated_ret_fen
+            base_refund_fen = min(remaining_paid_fen, prorated_ret_fen)
+            raw_difference_fen = base_refund_fen
             formula_code = "R3.3_VERIFIED_QUALITY_PRORATED_NO_CLAWBACK" if coupon else "EXACT_ITEM_PAID_AMOUNT"
             explanation = (
                 f"商家责任/质量问题单退（[R3.3]）：不惩罚性扣回优惠券，按子商品分摊实付额退还 ¥{_to_cny(base_refund_fen):.2f}"
@@ -242,7 +283,7 @@ class ArenaSandbox:
         should_deduct_freebie = (
             deduct_unsealed_freebie
             if deduct_unsealed_freebie is not None
-            else bool(freebie and freebie.get("unsealed_or_kept") and is_full_order)
+            else bool(freebie and freebie.get("unsealed_or_kept") and is_all_remaining)
         )
         freebie_deduct_fen = 0
         if freebie and should_deduct_freebie:
@@ -260,12 +301,18 @@ class ArenaSandbox:
             "return_item_ids": list(return_item_ids),
             "reason_type": reason_type,
             "formula_code": formula_code,
+            "original_goods_list_cny": _to_cny(total_list_fen),
+            "historical_processed_goods_cny": _to_cny(processed_list_fen),
+            "historical_refunded_cny": _to_cny(total_refunded_fen),
+            "remaining_paid_before_cny": _to_cny(remaining_paid_fen),
             "return_items_list_price_cny": _to_cny(return_list_fen),
             "kept_items_list_price_cny": _to_cny(keep_list_fen),
+            "raw_difference_cny": _to_cny(raw_difference_fen),
             "coupon_clawback_cny": _to_cny(coupon_clawback_fen),
             "freebie_deduction_cny": _to_cny(freebie_deduct_fen),
             "net_refundable_cny": net_refund_cny,
             "net_refundable_fen": net_refund_fen,
+            "requires_zero_refund_confirmation": requires_zero_refund_confirm,
             "r5_2_authority_notice": (
                 "注意：该单已发货且核定金额 > ¥80.00，触发 [R5.2] 自动仅退款权限上限！若需直接打款必须调用 ESCALATE_TO_MANAGER 转店长放款（走退货退款到仓验货不受限）。"
                 if exceeds_auto_refund_limit

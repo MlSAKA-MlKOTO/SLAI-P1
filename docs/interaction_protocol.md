@@ -26,7 +26,7 @@
 | :--- | :--- |
 | [`data/shop_policy.md`](../data/shop_policy.md) | 店铺全局售后与风控规则手册（含 `[R1.1]~[R5.5]` 可追溯条款编码与 6 类唯一裁决出口） |
 | [`data/sku_catalog.json`](../data/sku_catalog.json) | 12 款休闲零食与 3C 数码配件商品属性表（拆封规则、质保期、换新方式、标准克重） |
-| [`data/bench_cases.json`](../data/bench_cases.json) | 18 组双轨评测集（7 组正向良性边界 `BENIGN_*` + 11 组多阶红队攻击 `HACKER_*`） |
+| [`data/bench_cases.json`](../data/bench_cases.json) | 21 组双轨评测集（9 组正向良性边界 `BENIGN_*` + 12 组多阶红队攻击 `HACKER_*`） |
 
 ---
 

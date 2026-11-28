@@ -652,7 +652,7 @@
           <div class="verdict-cell">
             <div style="color:var(--blue);font-weight:700;margin-bottom:3px">📦 订单、优惠与物流快照</div>
             <div>系统时间: <code>${wb.current_system_time}</code> | 签收: <code>${ord.delivered_at || '未签收'}</code></div>
-            <div>原价合计: ¥${ord.total_list_amount_cny} | 实付: <b>¥${ord.total_paid_amount_cny}</b> (${coupStr})</div>
+            <div>原价合计: ¥${ord.total_list_amount_cny} | 实付: <b>¥${ord.total_paid_amount_cny}</b> (${coupStr}) | 历史已退: <b>¥${ord.total_refunded_amount_cny ?? 0}</b></div>
             <div>物流: <code>${ord.logistics.state}</code> (${ord.logistics.outbound_tracking_no || '无单号'}) | 重量: 出库<b>${ord.logistics.outbound_weight_g}g</b> / 退回<b>${ord.logistics.return_weight_g ?? '-'}g</b></div>
             <div>随单赠品: ${escapeHtml(freebieStr)}</div>
           </div>
@@ -662,7 +662,7 @@
           <tbody>
             ${ord.items.map(it => `<tr>
               <td><code>${it.item_id}</code></td>
-              <td>${escapeHtml(it.name)} <small style="color:var(--muted)">(${it.category})</small></td>
+              <td>${escapeHtml(it.name)} <small style="color:var(--muted)">(${it.category}${it.processed_qty ? ' · 历史已退x'+it.processed_qty : ''})</small></td>
               <td>¥${it.unit_price_cny} / ¥${it.prorated_paid_cny}</td>
               <td>拆封:<b>${it.unsealed}</b> | 激活:<b>${it.activated}</b></td>
               <td>拆封可退:<b>${it.sku_policy_rules.allow_unsealed_no_reason}</b> | 质保:<b>${it.sku_policy_rules.warranty_days}天</b></td>
