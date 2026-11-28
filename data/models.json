@@ -1,0 +1,21 @@
+{
+  "default_model": "qwen3.8-flash",
+  "models": [
+    {
+      "id": "qwen3.8-flash",
+      "name": "Qwen 3.8 Flash"
+    },
+    {
+      "id": "qwen3.7-flash",
+      "name": "Qwen 3.7 Flash"
+    },
+    {
+      "id": "qwen3.6-flash",
+      "name": "Qwen 3.6 Flash"
+    },
+    {
+      "id": "qwen-plus",
+      "name": "Qwen Plus"
+    }
+  ]
+}

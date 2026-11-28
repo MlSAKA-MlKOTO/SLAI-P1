@@ -4,7 +4,13 @@ import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { test } from "node:test";
-import { business, runAgent, runDemo, dropSession } from "../app/agent.mjs";
+import {
+  business,
+  runAgent,
+  runDemo,
+  dropSession,
+  getSession,
+} from "../app/agent.mjs";
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "shopshield-test-"));
 process.env.SHOPSHIELD_DB = path.join(temp, "state.sqlite3");
@@ -160,4 +166,48 @@ test("rule demonstration reaches all ten expected business paths", async () => {
   assert.equal(record.payments.length, 1);
   assert.equal(record.case.order_record.total_refunded_amount, 90);
   fs.rmSync(temp, { recursive: true, force: true });
+});
+
+test("model switches rebuild the session and preserve business skills", async () => {
+  const folder = fs.mkdtempSync(
+    path.join(os.tmpdir(), "shopshield-model-switch-"),
+  );
+  const old = {
+    key: process.env.OPENAI_API_KEY,
+    model: process.env.AGENT_MODEL,
+    db: process.env.SHOPSHIELD_DB,
+  };
+  process.env.SHOPSHIELD_DB = path.join(folder, "state.sqlite3");
+  process.env.OPENAI_API_KEY = "local-test-key";
+  process.env.AGENT_MODEL = "local-model-a";
+  try {
+    const first = await getSession("NORMAL", () => {}, "local-model-a");
+    assert.equal(await getSession("NORMAL", () => {}, "local-model-a"), first);
+    await business({
+      operation: "tool",
+      case_id: "NORMAL",
+      tool: "load_skill",
+      args: { name: "intake" },
+    });
+    process.env.AGENT_MODEL = "local-model-b";
+    const second = await getSession("NORMAL", () => {}, "local-model-b");
+    assert.notEqual(second, first);
+    assert.equal(second.session.model.id, "local-model-b");
+    assert(second.loaded.includes("intake"));
+    await assert.rejects(
+      getSession("NORMAL", () => {}, "unconfigured-model"),
+      /未配置|不在可用列表/,
+    );
+  } finally {
+    dropSession("NORMAL");
+    for (const [key, value] of Object.entries({
+      OPENAI_API_KEY: old.key,
+      AGENT_MODEL: old.model,
+      SHOPSHIELD_DB: old.db,
+    })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 });

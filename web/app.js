@@ -397,6 +397,7 @@ function render() {
   }
   renderEvents();
   $("runButton").disabled = state.busy || !state.meta.runtime.configured;
+  $("modelSelect").disabled = state.busy || !state.meta.runtime.configured;
   $("demoButton").disabled = state.busy;
   $("resetButton").disabled = state.busy;
   $("editButton").disabled = state.busy;
@@ -404,7 +405,9 @@ function render() {
   text(
     "modelHint",
     state.meta.runtime.configured
-      ? "模型 " + state.meta.runtime.model + " · 支付与仓库使用模拟执行"
+      ? "模型 " +
+          ($("modelSelect").value || state.meta.runtime.model) +
+          " · 支付与仓库使用模拟执行"
       : "pi 尚未配置模型凭据。规则演示可验证同一套业务工具与执行流程。",
   );
 }
@@ -450,7 +453,11 @@ async function run(mode) {
     const response = await fetch("/api/cases/" + state.id + "/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, message }),
+      body: JSON.stringify({
+        mode,
+        message,
+        model: $("modelSelect").value || undefined,
+      }),
     });
     if (!response.ok) throw new Error((await response.json()).error);
     const reader = response.body.getReader(),
@@ -545,6 +552,23 @@ $("editButton").onclick = () => {
 };
 try {
   state.meta = await api("/api/meta");
+  $("modelSelect").replaceChildren();
+  for (const model of state.meta.runtime.models || []) {
+    const option = el("option", "", model.name);
+    option.value = model.id;
+    $("modelSelect").append(option);
+  }
+  const previousModel = localStorage.getItem("shopshield-model");
+  $("modelSelect").value = state.meta.runtime.models?.some(
+    (model) => model.id === previousModel,
+  )
+    ? previousModel
+    : state.meta.runtime.model || "";
+  $("modelSelect").onchange = () => {
+    localStorage.setItem("shopshield-model", $("modelSelect").value);
+    render();
+  };
+
   text("runtime", state.meta.runtime.configured ? "pi 已配置" : "pi 待配置");
   state.cases = await api("/api/cases");
   await select(state.cases[0].case_id);

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { spawn } from "node:child_process";
 import { Type } from "@sinclair/typebox";
 import {
@@ -53,10 +54,59 @@ export function business(payload) {
   });
 }
 
-export function modelConfig() {
+const qwenCatalog = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "data/models.json"), "utf8"),
+);
+
+function dashscopeKey() {
+  if (process.env.DASHSCOPE_API_KEY) return process.env.DASHSCOPE_API_KEY;
+  const filename =
+    process.env.DASHSCOPE_ENV_FILE ||
+    path.join(os.homedir(), ".codex/dashscope.env");
+  try {
+    // Parse the single supported assignment without executing shell content.
+    const match = fs
+      .readFileSync(filename, "utf8")
+      .match(
+        /^\s*(?:export\s+)?DASHSCOPE_API_KEY\s*=\s*(?:"([^"\r\n]*)"|'([^'\r\n]*)'|([^\s#]+))/m,
+      );
+    return match ? (match[1] ?? match[2] ?? match[3]) : undefined;
+  } catch (error) {
+    if (error.code === "ENOENT") return undefined;
+    throw new Error("读取 DashScope 配置失败，请检查文件权限。");
+  }
+}
+
+function modelDefinition(id, name = id) {
+  return {
+    id,
+    name,
+    reasoning: false,
+    input: ["text"],
+    contextWindow: 128000,
+    maxTokens: 4096,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    compat: { supportsStore: false, supportsDeveloperRole: false },
+  };
+}
+
+export function modelConfig(selectedId) {
   const authStorage = AuthStorage.create();
   const modelRegistry = ModelRegistry.create(authStorage);
-  let model;
+  const key = dashscopeKey();
+  if (key) {
+    authStorage.setRuntimeApiKey("dashscope", key);
+    modelRegistry.registerProvider("dashscope", {
+      baseUrl:
+        process.env.DASHSCOPE_BASE_URL ||
+        "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      apiKey: "DASHSCOPE_API_KEY",
+      api: "openai-completions",
+      models: qwenCatalog.models.map((item) =>
+        modelDefinition(item.id, item.name),
+      ),
+    });
+  }
   if (process.env.OPENAI_API_KEY) {
     const id = process.env.AGENT_MODEL || "gpt-4.1-mini";
     authStorage.setRuntimeApiKey("shop-api", process.env.OPENAI_API_KEY);
@@ -64,35 +114,33 @@ export function modelConfig() {
       baseUrl: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
       apiKey: "OPENAI_API_KEY",
       api: "openai-completions",
-      models: [
-        {
-          id,
-          name: id,
-          reasoning: false,
-          input: ["text"],
-          contextWindow: 128000,
-          maxTokens: 4096,
-          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-          compat: { supportsStore: false, supportsDeveloperRole: false },
-        },
-      ],
+      models: [modelDefinition(id)],
     });
-    model = modelRegistry.find("shop-api", id);
-  } else {
-    const available = modelRegistry.getAvailable();
-    model =
-      available.find((item) => item.id === process.env.AGENT_MODEL) ||
-      available[0];
   }
+  const available = modelRegistry.getAvailable();
+  const defaultId =
+    process.env.AGENT_MODEL || (key ? qwenCatalog.default_model : undefined);
+  const requested = selectedId || defaultId;
+  const model =
+    available.find((item) => item.id === requested) ||
+    (!selectedId ? available[0] : undefined);
+  if (selectedId && !model) throw new Error("所选模型未配置或不在可用列表中。");
   return { authStorage, modelRegistry, model };
 }
 
 export function runtimeInfo() {
-  const { model } = modelConfig();
+  const { model, modelRegistry } = modelConfig();
   return {
     configured: Boolean(model),
     model: model?.id || null,
     provider: model?.provider || null,
+    models: modelRegistry
+      .getAvailable()
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        provider: item.provider,
+      })),
     engine: "pi 0.73.1",
     execution: "模拟订单、仓库与支付",
   };
@@ -177,19 +225,27 @@ export function dropSession(caseId) {
   sessions.delete(caseId);
 }
 
-export async function getSession(caseId, emit) {
+export async function getSession(caseId, emit, modelId) {
+  const config = modelConfig(modelId);
   if (sessions.has(caseId)) {
     const state = sessions.get(caseId);
-    state.emit = emit;
-    return state;
+    if (state.modelKey === config.model?.provider + "/" + config.model?.id) {
+      state.emit = emit;
+      return state;
+    }
+    dropSession(caseId);
   }
-  const config = modelConfig();
   if (!config.model)
     throw new Error(
       "尚未配置模型。请在 devbox 的 .env 配置 API，或使用规则演示验证业务流程。",
     );
   const record = await business({ operation: "read", case_id: caseId });
-  const state = { session: null, emit, loaded: [...record.loaded_skills] };
+  const state = {
+    session: null,
+    emit,
+    loaded: [...record.loaded_skills],
+    modelKey: config.model.provider + "/" + config.model.id,
+  };
   const customTools = definitions.map(([name, description, parameters]) => ({
     name,
     label: name,
@@ -269,15 +325,24 @@ export async function getSession(caseId, emit) {
         ...context,
         tools: context.tools.filter((tool) => enabled.has(tool.name)),
       },
-      options,
+      {
+        ...options,
+        onPayload: async (payload, activeModel) => {
+          const transformed = await options.onPayload?.(payload, activeModel);
+          const body = transformed ?? payload;
+          return model.provider === "dashscope"
+            ? { ...body, enable_thinking: false }
+            : body;
+        },
+      },
     );
   };
   sessions.set(caseId, state);
   return state;
 }
 
-export async function runAgent(caseId, message, emit) {
-  const state = await getSession(caseId, emit);
+export async function runAgent(caseId, message, emit, modelId) {
+  const state = await getSession(caseId, emit, modelId);
   let reply = "";
   let turns = 0;
   const unsubscribe = state.session.subscribe((event) => {

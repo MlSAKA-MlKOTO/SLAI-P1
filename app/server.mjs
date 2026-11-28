@@ -90,6 +90,11 @@ export const server = http.createServer(async (req, res) => {
           };
           emit({ type: "start", mode: data.mode });
           try {
+            if (
+              data.model !== undefined &&
+              (typeof data.model !== "string" || data.model.length > 100)
+            )
+              throw new Error("模型名称无效");
             const run =
               data.mode === "agent"
                 ? runAgent
@@ -98,6 +103,7 @@ export const server = http.createServer(async (req, res) => {
               caseId,
               data.message || record.case.request.description,
               emit,
+              data.model,
             );
             emit({
               type: "done",

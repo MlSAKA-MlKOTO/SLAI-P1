@@ -23,6 +23,16 @@ ssh -N -L 8812:127.0.0.1:8812 devbox
 
 页面中的“运行 pi agent”调用实际 pi 会话和配置的模型。“规则演示”依次调用同一套业务工具，用于逐步检查业务路径。界面明确显示当前模式。订单、仓库、支付与人工队列均为课堂模拟，支付成功会生成 SIM 回执。
 
+## Qwen 模型选择
+
+默认使用 `qwen3.8-flash`，工作台可切换 `qwen3.7-flash`、`qwen3.6-flash` 和 `qwen-plus`。模型目录保存在 `data/models.json`。
+
+优先读取 `DASHSCOPE_API_KEY` 环境变量，也支持从 devbox 已有的 `~/.codex/dashscope.env` 读取单一密钥赋值。可通过 `DASHSCOPE_ENV_FILE` 指定其他私有文件。程序只解析赋值，不执行 shell 内容。密钥仅在服务端使用，前端返回模型名称与提供商。
+
+官方接口与模型名称参考 [Qwen3.8 Flash 文档](https://help.aliyun.com/en/model-studio/qwen3-8-flash) 和 [OpenAI 兼容接口](https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions)。
+
+切换模型会为当前工单重新建立对应的 pi 对话，会从业务记录恢复已加载技能和执行进度。Qwen 请求使用 `enable_thinking=false`，按需调用同一套业务工具。
+
 ## 基础流程
 
 1. 从左侧选择工单，查看申请、订单、已处理数量、历史记录及凭证。

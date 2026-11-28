@@ -893,3 +893,27 @@ td small {
 .request-top {
   flex-wrap: wrap;
 }
+
+.model-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.model-control label {
+  font-size: 13px;
+}
+.model-control select {
+  font: inherit;
+  font-size: 14px;
+  color: #244c3d;
+  background: #f5f8f6;
+  border: 1px solid #dce6df;
+  border-radius: 6px;
+  padding: 9px 32px 9px 12px;
+  max-width: 100%;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23547664' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+}
