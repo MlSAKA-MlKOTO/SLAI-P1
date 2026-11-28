@@ -51,6 +51,16 @@ class BusinessTests(unittest.TestCase):
         case["order_record"]["items"][0]["unit_price"] = 0.001
         with self.assertRaises(ValueError): validate_case(case)
 
+    def test_fixture_goods_facts_match_shipping_and_confirmed_damage(self):
+        for case in DATA["cases"]:
+            if case["case_id"] == "CANCEL":
+                self.assertTrue(all(not item["unsealed"] for item in case["order_record"]["items"]))
+            if case["case_id"] in ("QUALITY", "RISK"):
+                requested = {item["item_id"] for item in case["request"]["items"]}
+                for item in case["order_record"]["items"]:
+                    if item["item_id"] in requested:
+                        self.assertFalse(item["intact"])
+
     def test_calendar_deadline_uses_first_request(self):
         record = fresh(DATA["cases"][0])
         record["case"]["order_record"].update(paid_at="2026-10-30 12:00:00", shipped_at="2026-10-31 12:00:00", delivered_at="2026-11-01 14:30:00")

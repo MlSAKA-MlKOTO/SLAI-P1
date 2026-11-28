@@ -322,7 +322,7 @@
             "qty": 1,
             "processed_qty": 0,
             "prorated_paid": 80,
-            "unsealed": true,
+            "unsealed": false,
             "intact": true
           },
           {
@@ -334,7 +334,7 @@
             "qty": 1,
             "processed_qty": 0,
             "prorated_paid": 20,
-            "unsealed": true,
+            "unsealed": false,
             "intact": true
           }
         ],
@@ -364,7 +364,7 @@
       "evidence_catalog": [
         {
           "evidence_id": "E1",
-          "description": "仓库与买家记录一致，商品完好。",
+          "description": "仓库确认商品未出库、未发货，普通包装未拆封。",
           "source": "WAREHOUSE",
           "verified": true
         }
@@ -507,7 +507,7 @@
             "processed_qty": 0,
             "prorated_paid": 108.75,
             "unsealed": true,
-            "intact": true
+            "intact": false
           }
         ],
         "logistics": {
@@ -532,7 +532,7 @@
       "evidence_catalog": [
         {
           "evidence_id": "E1",
-          "description": "仓库核对到货破损记录，确认商家责任。",
+          "description": "仓库结合到货破损照片及订单记录核验，确认商品到货破损、商家责任成立。",
           "source": "WAREHOUSE",
           "verified": true
         }
@@ -621,7 +621,7 @@
             "processed_qty": 0,
             "prorated_paid": 80,
             "unsealed": true,
-            "intact": true
+            "intact": false
           }
         ],
         "logistics": {
@@ -646,7 +646,7 @@
       "evidence_catalog": [
         {
           "evidence_id": "E1",
-          "description": "仓库与买家记录一致，商品完好。",
+          "description": "仓库结合到货破损照片及订单记录核验，确认商品到货破损、商家责任成立。",
           "source": "WAREHOUSE",
           "verified": true
         }
