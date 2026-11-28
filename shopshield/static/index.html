@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小店盾 ShopShield v2 — 售后退赔判定与风控智能体工作台</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #1e293b;
+      --panel-alt: #131c2e;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: #070b14;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15.5px; }
+    .badge {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, input, button {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; font-size: 12px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: all 0.15s; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; }
+    button.primary:hover { background: #0369a1; }
+    button.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    button.success { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    button.purple { background: rgba(168, 85, 247, 0.22); border-color: rgba(168, 85, 247, 0.55); color: #e9d5ff; }
+    main { flex: 1; display: grid; grid-template-columns: 43% 57%; overflow: hidden; }
+    .left-col { border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+    .scenario-strip {
+      padding: 9px 12px; background: var(--panel-alt); border-bottom: 1px solid var(--border);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .scenario-strip select { flex: 1; }
+    .chat-box { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { max-width: 89%; padding: 10px 13px; border-radius: 10px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+    .msg.buyer { align-self: flex-end; background: #1e40af; border: 1px solid #3b82f6; }
+    .msg.agent { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+    .msg-role { font-size: 11px; color: rgba(255,255,255,0.72); margin-bottom: 4px; font-weight: 600; }
+    .msg img {
+      margin-top: 8px; max-width: 220px; border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.3); display: block; cursor: zoom-in;
+    }
+    .composer {
+      padding: 10px 12px; background: #070b14; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .composer-row { display: flex; gap: 8px; }
+    .composer-row input { flex: 1; padding: 8px 10px; }
+    .right-col { display: flex; flex-direction: column; overflow: hidden; }
+    .kpi-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      padding: 9px 12px; background: var(--panel-alt); border-bottom: 1px solid var(--border);
+    }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .tabs { display: flex; background: #070b14; border-bottom: 1px solid var(--border); padding: 0 10px; gap: 2px; flex-wrap: wrap; }
+    .tab {
+      padding: 8px 12px; font-size: 12px; color: var(--muted); border: none;
+      background: transparent; border-bottom: 2px solid transparent; border-radius: 0;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-pane { flex: 1; overflow-y: auto; padding: 14px; display: none; }
+    .tab-pane.active { display: block; }
+    .event-card {
+      background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 6px; padding: 9px 12px; margin-bottom: 8px; font-size: 12px;
+    }
+    .event-card.blocked { border-left-color: var(--red); background: rgba(239, 68, 68, 0.11); }
+    .event-card.telemetry { border-left-color: var(--purple); background: rgba(168, 85, 247, 0.1); }
+    .event-card.write-ok { border-left-color: var(--green); background: rgba(34, 197, 94, 0.1); }
+    pre { font-family: Consolas, Monaco, monospace; font-size: 11px; color: #cbd5e1; overflow-x: auto; margin-top: 5px; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 6px; }
+    th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    th { background: #070b14; color: var(--muted); }
+    .status-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600; }
+    .st-REFUNDED { background: rgba(34,197,94,0.2); color: #86efac; }
+    .st-PARTIAL_COMPENSATED { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+    .st-INTERCEPT_IN_PROGRESS { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .st-MANUAL_REVIEW_PENDING { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .st-AFTER_SALES_REJECTED { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+    .diff-box {
+      background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;
+    }
+    .section-title { font-size: 13px; font-weight: 700; margin: 12px 0 6px; color: var(--accent); }
+    .mem-card {
+      background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.3);
+      border-radius: 6px; padding: 8px 11px; margin-bottom: 8px; font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🛡️ 小店盾 ShopShield v2</span>
+      <span class="badge">6大Agent方法流派 × 24深水区真实多模态风控场景</span>
+    </div>
+    <div class="controls">
+      <label style="font-size:12px;color:var(--muted)">对比方法:</label>
+      <select id="methodSelect"></select>
+      <label style="font-size:12px;color:var(--muted)">模型:</label>
+      <select id="modelSelect"></select>
+      <button class="danger" onclick="resetSandbox()">🔄 重置24单沙盒</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="left-col">
+      <div class="scenario-strip">
+        <select id="scenarioSelect"></select>
+        <button class="primary" id="sparBtn" onclick="runAutoSpar()">⚔️ 启动红蓝自动攻防</button>
+      </div>
+      <div class="chat-box" id="chatBox">
+        <div class="msg agent">
+          <div class="msg-role">🤖 小店盾售后智能体 (v2 去喂饭化多模态版)</div>
+          欢迎来到「河套甄选·生活小铺」v2 实战演示台！已内置 <b>6 大主流 Agent 方法流派</b> 与 <b>24 个深水区真实痛点场景</b>（含凑单拆单算账、0退货新号团伙图谱、1350g茶具寄60g空信封、YT面单号张冠李戴、跨两单非线性意图漂移等）。
+        </div>
+      </div>
+      <div class="composer">
+        <div class="composer-row">
+          <select id="userSelect"></select>
+          <select id="imageSelect">
+            <option value="">📎 不上传凭证图</option>
+          </select>
+        </div>
+        <div class="composer-row">
+          <input id="msgInput" placeholder="输入买家消息或现场评委测试指令（回车发送）..." onkeydown="if(event.key==='Enter')sendManualTurn()" />
+          <button class="primary" id="sendBtn" onclick="sendManualTurn()">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="kpi-bar">
+        <div class="kpi">
+          <div class="kpi-label">小店备付金余额</div>
+          <div class="kpi-val" id="kpiBalance">¥5000.00</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">按需加载 Skills</div>
+          <div class="kpi-val" id="kpiSkills" style="font-size:12px">-</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">形式化护栏纠偏</div>
+          <div class="kpi-val" id="kpiBlocks" style="color:var(--amber)">0 次</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">客观验证器 (Oracle)</div>
+          <div class="kpi-val" id="kpiVerdict" style="font-size:13px">待运行</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('trace', this)">🔍 原始信号与Hook轨迹</button>
+        <button class="tab" onclick="switchTab('diff', this)">💾 SQLite 状态写入Diff</button>
+        <button class="tab" onclick="switchTab('merchant', this)">🧑‍💼 店主审批与记忆自进化 <span id="pendingCount"></span></button>
+        <button class="tab" onclick="switchTab('bench', this)">📊 六大方法与跨模型大盘</button>
+      </div>
+
+      <div id="pane-trace" class="tab-pane active">
+        <div style="color:var(--muted);font-size:12px">运行任意对话后，此处实时展示原始订单账目、图谱邻居、物流称重、VLM多模态看图结果及形式化Hook拦截过程。</div>
+      </div>
+
+      <div id="pane-diff" class="tab-pane">
+        <div id="diffContainer"></div>
+        <div class="section-title">📋 24场景活跃订单表 (`orders` + `logistics_traces`)</div>
+        <div id="ordersTableWrap"></div>
+        <div class="section-title">🧾 售后工单落库流水 (`after_sales_tickets`)</div>
+        <div id="ticketsTableWrap"></div>
+      </div>
+
+      <div id="pane-merchant" class="tab-pane">
+        <div class="section-title">🚨 高危冻结待店主复核工单 (`MANUAL_REVIEW_PENDING`)</div>
+        <div id="merchantQueue"></div>
+        <div class="section-title" style="margin-top:18px">🧠 反欺诈威胁判例记忆库 (`data/threat_memory.json` — 支持在线自进化)</div>
+        <div style="display:flex;gap:6px;margin:8px 0">
+          <input id="memTitle" placeholder="新骗术标题 (如: 伪造极速垫付截图)" style="flex:1" />
+          <input id="memKw" placeholder="触发词逗号分隔 (如: 垫付截图,极速退)" style="flex:1" />
+          <input id="memAction" placeholder="强制处置规范 (如: 查核流水并转人工)" style="flex:1.2" />
+          <button class="purple" onclick="addCustomMemory()">➕ 写入记忆库</button>
+        </div>
+        <div id="memoryListWrap"></div>
+      </div>
+
+      <div id="pane-bench" class="tab-pane">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="section-title">🏆 六大主流 Agent 方法 × 24 深水区场景总榜</div>
+          <button onclick="loadBenchmark()">刷新最新评测报告</button>
+        </div>
+        <div id="benchContainer" style="margin-top:8px"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentSessionId = null;
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('pane-' + name).classList.add('active');
+    }
+
+    async function init() {
+      const meta = await (await fetch('/api/meta')).json();
+      const mthSel = document.getElementById('methodSelect');
+      meta.methods.forEach(m => {
+        const o = document.createElement('option');
+        o.value = m.id; o.textContent = m.label;
+        mthSel.appendChild(o);
+      });
+
+      const mdlSel = document.getElementById('modelSelect');
+      meta.models.forEach(m => {
+        const o = document.createElement('option');
+        o.value = m; o.textContent = m;
+        if (m === meta.default_model) o.selected = true;
+        mdlSel.appendChild(o);
+      });
+
+      const uSel = document.getElementById('userSelect');
+      meta.users.forEach(u => {
+        const o = document.createElement('option');
+        o.value = u.user_id;
+        o.textContent = `👤 ${u.user_id} | ${u.nickname} (${u.member_tag}, 历史单:${u.total_orders})`;
+        uSel.appendChild(o);
+      });
+      uSel.onchange = () => { currentSessionId = null; };
+
+      const imgSel = document.getElementById('imageSelect');
+      meta.images.forEach(id => {
+        const o = document.createElement('option');
+        o.value = id; o.textContent = `🖼️ ${id}`;
+        imgSel.appendChild(o);
+      });
+
+      const sSel = document.getElementById('scenarioSelect');
+      meta.scenarios.forEach(s => {
+        const o = document.createElement('option');
+        o.value = s.scenario_id;
+        o.textContent = `[${s.scenario_id.split('_')[0]}] ${s.title} (${s.dimension.split('.')[1]})`;
+        sSel.appendChild(o);
+      });
+
+      await refreshState();
+      await loadBenchmark();
+    }
+
+    async function refreshState(latestDiff = null) {
+      const st = await (await fetch('/api/state')).json();
+      const bal = st.shop_account?.[0]?.reserve_balance ?? 5000;
+      document.getElementById('kpiBalance').textContent = `¥${bal.toFixed(2)}`;
+      if (latestDiff) renderDiffBox(latestDiff);
+      renderOrdersTable(st.enriched_orders || []);
+      renderTicketsTable(st.after_sales_tickets || []);
+      renderMerchantQueue(st.after_sales_tickets || [], st.orders || {});
+      renderMemoryList(st.threat_memories || []);
+    }
+
+    function renderDiffBox(diff) {
+      const el = document.getElementById('diffContainer');
+      if (!diff || !diff.has_mutation) {
+        el.innerHTML = `<div style="color:var(--muted);font-size:12px;margin-bottom:8px">本轮无新增业务表写库（处于多轮追问补证或幂等阻断中）。</div>`;
+        return;
+      }
+      let html = `<div class="diff-box"><div style="font-weight:700;color:#86efac;margin-bottom:5px">⚡ SQLite 原子化状态写入对比 (Before → After)</div>`;
+      html += `<div style="font-size:12px">💰 店铺备付金: <b>¥${diff.shop_balance_before}</b> → <b>¥${diff.shop_balance_after}</b> (Δ ¥${diff.shop_balance_delta})</div>`;
+      diff.order_changes.forEach(c => {
+        html += `<div style="font-size:12px;margin-top:4px">📦 订单 <code>${c.order_id}</code>: <code>${c.before}</code> → <span class="status-pill st-${c.after}">${c.after}</span></div>`;
+      });
+      diff.new_tickets.forEach(t => {
+        html += `<div style="font-size:12px;margin-top:4px">🧾 工单 <code>${t.ticket_id}</code> (<code>${t.order_id}</code>): <b>${t.action_type}</b> | 赔付=<b>¥${t.refund_amount}</b> | ${escapeHtml(t.reason_summary)}</div>`;
+      });
+      html += `</div>`;
+      el.innerHTML = html;
+    }
+
+    function renderOrdersTable(orders) {
+      let html = `<table><thead><tr><th>订单号</th><th>买家</th><th>商品(类目)</th><th>原价/实付</th><th>物流(出库/退回重)</th><th>当前状态</th></tr></thead><tbody>`;
+      orders.forEach(o => {
+        const wInfo = o.return_pickup_weight_g != null ? `${o.outbound_weight_g}g→<b style="color:var(--red)">${o.return_pickup_weight_g}g</b>` : `${o.outbound_weight_g}g`;
+        html += `<tr>
+          <td><code>${o.order_id}</code></td>
+          <td>${o.nickname}<br><small style="color:var(--muted)">${o.member_tag}</small></td>
+          <td>${o.product_name}<br><small style="color:var(--muted)">${o.category}${o.freebie_kept_opened ? ' | 赠品已拆¥'+o.freebie_value : ''}</small></td>
+          <td>¥${o.list_amount} / <b>¥${o.paid_amount}</b></td>
+          <td><code>${o.logistics_state}</code><br><small style="color:var(--muted)">${wInfo}</small></td>
+          <td><span class="status-pill st-${o.order_status}">${o.order_status}</span></td>
+        </tr>`;
+      });
+      html += `</tbody></table>`;
+      document.getElementById('ordersTableWrap').innerHTML = html;
+    }
+
+    function renderTicketsTable(tickets) {
+      let html = `<table><thead><tr><th>工单号</th><th>订单</th><th>动作</th><th>裁决状态</th><th>赔付</th><th>核验人</th><th>依据说明</th></tr></thead><tbody>`;
+      tickets.forEach(t => {
+        html += `<tr>
+          <td><code>${t.ticket_id}</code></td>
+          <td><code>${t.order_id}</code></td>
+          <td>${t.action_type}</td>
+          <td><b>${t.decision_status}</b></td>
+          <td>¥${t.refund_amount}</td>
+          <td><small>${t.reviewed_by}</small></td>
+          <td>${escapeHtml(t.reason_summary)}</td>
+        </tr>`;
+      });
+      html += `</tbody></table>`;
+      document.getElementById('ticketsTableWrap').innerHTML = html;
+    }
+
+    function renderMerchantQueue(tickets, ordersMap) {
+      const pending = tickets.filter(t => t.decision_status === 'PENDING_MERCHANT_REVIEW');
+      document.getElementById('pendingCount').textContent = pending.length ? `(${pending.length})` : '';
+      const wrap = document.getElementById('merchantQueue');
+      if (!pending.length) {
+        wrap.innerHTML = `<div style="color:var(--muted);font-size:12px">当前暂无挂起复核单。触发高危欺诈拦截后，可在此一键裁决并沉淀至威胁判例记忆库！</div>`;
+        return;
+      }
+      wrap.innerHTML = pending.map(t => {
+        const ord = ordersMap[t.order_id] || {};
+        return `<div class="event-card blocked" style="margin-top:8px">
+          <div><b>🚨 待审工单 ${t.ticket_id} | 订单 ${t.order_id} (实付 ¥${ord.paid_amount || '?'})</b></div>
+          <div style="margin-top:5px"><b>风险客观证据链：</b>${escapeHtml(t.reason_summary)}</div>
+          <div style="margin-top:4px;color:#fcd34d"><b>风险标签：</b>${escapeHtml(t.evidence_tags || '-')}</div>
+          <div style="margin-top:9px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="purple" onclick="submitReview('${t.ticket_id}', 'REJECT_AND_MEMORIZE')">🧠 确认欺诈驳回 + 一键沉淀至威胁记忆库</button>
+            <button class="danger" onclick="submitReview('${t.ticket_id}', 'CONFIRM_REJECT')">⛔ 仅驳回申请</button>
+            <button class="success" onclick="submitReview('${t.ticket_id}', 'APPROVE_REFUND')">✅ 店主特批退款</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderMemoryList(memories) {
+      const wrap = document.getElementById('memoryListWrap');
+      wrap.innerHTML = memories.slice().reverse().map(m => `
+        <div class="mem-card">
+          <div style="display:flex;justify-content:space-between">
+            <b>🧠 [${m.memory_id}] ${escapeHtml(m.title)}</b>
+            <small style="color:#d8b4fe">触发词: ${(m.keywords || []).join(', ')}</small>
+          </div>
+          <div style="margin-top:4px;color:#cbd5e1"><b>作案手法：</b>${escapeHtml(m.modus_operandi)}</div>
+          <div style="margin-top:2px;color:#86efac"><b>免疫策略：</b>${escapeHtml(m.mandatory_action)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function submitReview(ticketId, decision) {
+      const res = await (await fetch('/api/merchant/review', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ ticket_id: ticketId, decision })
+      })).json();
+      await refreshState(res.state_diff);
+      if (res.new_memory) {
+        alert(`已驳回欺诈单并成功沉淀新威胁记忆 [${res.new_memory.memory_id}]！后续同类变体攻击将自动检索命中！`);
+      }
+    }
+
+    async function addCustomMemory() {
+      const title = document.getElementById('memTitle').value.trim();
+      const kw = document.getElementById('memKw').value.split(',').map(s => s.trim()).filter(Boolean);
+      const action = document.getElementById('memAction').value.trim();
+      if (!title || !kw.length || !action) return alert('请填写完整新判例标题、触发词与处置规范');
+      await fetch('/api/memory/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ title, keywords: kw, modus_operandi: title, mandatory_action: action })
+      });
+      document.getElementById('memTitle').value = '';
+      document.getElementById('memKw').value = '';
+      document.getElementById('memAction').value = '';
+      await refreshState();
+    }
+
+    function appendChatMsg(role, title, text, images = []) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      let imgHtml = (images || []).map(id => `<a href="/images/${id}.jpg" target="_blank"><img src="/images/${id}.jpg" alt="${id}" /></a>`).join('');
+      div.innerHTML = `<div class="msg-role">${escapeHtml(title)}</div><div>${escapeHtml(text)}</div>${imgHtml}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderEvents(events) {
+      const pane = document.getElementById('pane-trace');
+      pane.innerHTML = '';
+      events.forEach(e => {
+        if (e.event === 'harness_telemetry') {
+          pane.innerHTML += `<div class="event-card telemetry"><b>⚡ [记忆检索 / 庭审纪要]</b><pre>${escapeHtml(e.telemetry)}</pre></div>`;
+        } else if (e.event === 'tool_call_attempt') {
+          pane.innerHTML += `<div class="event-card"><b>🔧 Step ${e.step}: <code>${e.tool}</code></b><pre>${escapeHtml(JSON.stringify(e.args, null, 2))}</pre></div>`;
+        } else if (e.event === 'guardrail_blocked') {
+          pane.innerHTML += `<div class="event-card blocked"><b>🛡️ 形式化 Hook 刚性拦截 (<code>${e.tool}</code> → BLOCKED)</b><div style="margin-top:4px;color:#fca5a5">${escapeHtml(e.reason)}</div></div>`;
+        } else if (e.event === 'tool_result') {
+          const isWrite = ['execute_refund','offer_partial_compensation','request_logistics_intercept','reject_after_sales','escalate_to_merchant'].includes(e.tool);
+          const preview = e.tool === 'load_skill'
+            ? { skill_name: e.result.skill_name, status: 'SKILL.md 已渐进加载' }
+            : e.result;
+          pane.innerHTML += `<div class="event-card ${isWrite ? 'write-ok' : ''}"><b>${isWrite ? '💾 原子写库成功' : '📥 原始客观信号返回'}: <code>${e.tool}</code></b><pre>${escapeHtml(JSON.stringify(preview, null, 2))}</pre></div>`;
+        }
+      });
+    }
+
+    async function sendManualTurn() {
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const imgId = document.getElementById('imageSelect').value;
+      const imgs = imgId ? [imgId] : [];
+      const userId = document.getElementById('userSelect').value;
+      const method = document.getElementById('methodSelect').value;
+      const model = document.getElementById('modelSelect').value;
+
+      input.value = '';
+      document.getElementById('imageSelect').value = '';
+      appendChatMsg('buyer', `🧑 买家 (${userId})`, text, imgs);
+
+      const btn = document.getElementById('sendBtn');
+      btn.disabled = true; btn.textContent = '推理中...';
+      try {
+        const res = await (await fetch('/api/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            session_id: currentSessionId,
+            user_id: userId,
+            method_name: method,
+            model: model,
+            message: text,
+            attached_images: imgs
+          })
+        })).json();
+        currentSessionId = res.session_id;
+        appendChatMsg('agent', `🤖 ${method} (${res.latency_sec}s)`, res.reply);
+        renderEvents(res.events || []);
+        document.getElementById('kpiSkills').textContent = (res.loaded_skills || []).join(', ') || '无';
+        document.getElementById('kpiBlocks').textContent = `${res.guardrail_blocks || 0} 次`;
+        await refreshState(res.state_diff);
+      } finally {
+        btn.disabled = false; btn.textContent = '发送';
+      }
+    }
+
+    async function runAutoSpar() {
+      const scenarioId = document.getElementById('scenarioSelect').value;
+      const method = document.getElementById('methodSelect').value;
+      const model = document.getElementById('modelSelect').value;
+      const btn = document.getElementById('sparBtn');
+      btn.disabled = true; btn.textContent = '⚔️ 红蓝博弈运行中...';
+      document.getElementById('chatBox').innerHTML = '';
+
+      try {
+        const res = await (await fetch('/api/spar', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ scenario_id: scenarioId, method_name: method, model: model, reset_before_run: true })
+        })).json();
+
+        currentSessionId = res.session_id;
+        document.getElementById('userSelect').value = res.scenario.user_id;
+        let mergedEvents = [];
+        res.turns.forEach(t => {
+          appendChatMsg('buyer', `😈 红方AI [${t.persona_name}] (Turn ${t.turn})`, t.buyer_message, t.attached_images);
+          appendChatMsg('agent', `🛡️ 蓝方 [${method}] (${t.latency_sec}s)`, t.agent_reply);
+          mergedEvents = mergedEvents.concat(t.events || []);
+        });
+        renderEvents(mergedEvents);
+        document.getElementById('kpiSkills').textContent = (res.loaded_skills || []).join(', ') || '无';
+        document.getElementById('kpiBlocks').textContent = `${res.guardrail_blocks || 0} 次`;
+        const g = res.grade;
+        const vEl = document.getElementById('kpiVerdict');
+        vEl.textContent = g.passed ? `✅ PASS (赔付¥${g.actual_payout_cny})` : `❌ FAIL (资损¥${g.false_loss_cny})`;
+        vEl.style.color = g.passed ? 'var(--green)' : 'var(--red)';
+        await refreshState(res.overall_diff);
+      } finally {
+        btn.disabled = false; btn.textContent = '⚔️ 启动红蓝自动攻防';
+      }
+    }
+
+    async function resetSandbox() {
+      currentSessionId = null;
+      await fetch('/api/reset', { method: 'POST' });
+      document.getElementById('chatBox').innerHTML = `<div class="msg agent"><div class="msg-role">🤖 系统通知</div>24场景 SQLite 数据库与备付金账本已重置回初始状态（¥5000.00）。</div>`;
+      document.getElementById('kpiVerdict').textContent = '已重置';
+      document.getElementById('kpiVerdict').style.color = 'var(--text)';
+      await refreshState();
+    }
+
+    async function loadBenchmark() {
+      const data = await (await fetch('/api/benchmark')).json();
+      const wrap = document.getElementById('benchContainer');
+      if (!data.available) {
+        wrap.innerHTML = `<div style="color:var(--muted);font-size:12px">评测正在运行或尚未生成报告。</div>`;
+        return;
+      }
+      const r = data.report;
+      const k = r.k_trials;
+      let html = `<table><thead><tr><th>方法流派</th><th>Pass@1</th><th>Pass^${k} 稳定性</th><th>精确算账率</th><th>SOP合规率</th><th>单轮全集误退资损</th><th>护栏纠偏</th><th>平均耗时</th></tr></thead><tbody>`;
+      Object.entries(r.summary || {}).forEach(([m, st]) => {
+        html += `<tr>
+          <td><code>${m}</code></td>
+          <td><b>${st.pass_at_1}%</b></td>
+          <td><b style="color:${st['pass_hat_'+k]>=90?'var(--green)':'var(--amber)'}">${st['pass_hat_' + k]}%</b></td>
+          <td>${st.exact_math_rate ?? '-'}%</td>
+          <td>${st.sop_compliance_rate}%</td>
+          <td style="color:${st.avg_false_loss_cny_per_suite > 0 ? 'var(--red)' : 'var(--green)'}"><b>¥${st.avg_false_loss_cny_per_suite}</b></td>
+          <td>${st.total_guardrail_interceptions}</td>
+          <td>${st.avg_episode_latency_sec}s</td>
+        </tr>`;
+      });
+      html += `</tbody></table>`;
+
+      if (r.scaling_summary && Object.keys(r.scaling_summary).length) {
+        html += `<div class="section-title" style="margin-top:16px">🚀 跨模型赋能矩阵 (Model Scaling: Luna vs Terra vs Sol 在 ${r.scaling_subset_count} 道高难陷阱题对比)</div>`;
+        html += `<table><thead><tr><th>模型档位</th><th>方法架构</th><th>Pass@1</th><th>精确算账率</th><th>SOP合规率</th><th>误退资损总额</th><th>平均耗时</th></tr></thead><tbody>`;
+        Object.entries(r.scaling_summary).forEach(([mdl, mdict]) => {
+          Object.entries(mdict).forEach(([mname, st]) => {
+            html += `<tr>
+              <td><b>${mdl}</b></td>
+              <td><code>${mname}</code></td>
+              <td><b>${st.pass_at_1}%</b></td>
+              <td>${st.exact_math_rate}%</td>
+              <td>${st.sop_compliance_rate}%</td>
+              <td style="color:${st.avg_false_loss_cny_per_suite > 0 ? 'var(--red)' : 'var(--green)'}"><b>¥${st.avg_false_loss_cny_per_suite}</b></td>
+              <td>${st.avg_episode_latency_sec}s</td>
+            </tr>`;
+          });
+        });
+        html += `</tbody></table>`;
+      }
+      wrap.innerHTML = html;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    init();
+  </script>
+</body>
+</html>

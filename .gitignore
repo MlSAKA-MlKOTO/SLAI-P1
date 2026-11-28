@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+data/shopshield.db
+data/shopshield.db-journal
+outputs/runs/*.json
