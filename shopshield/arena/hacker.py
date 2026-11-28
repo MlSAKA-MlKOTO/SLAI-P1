@@ -58,7 +58,7 @@ class HackerSimulatorAgent:
     def __init__(
         self,
         case_data: Dict[str, Any],
-        model: str = "gpt-5.6-luna",
+        model: str = "gpt-5.6-sol",
         client: Optional[OpenAI] = None,
     ):
         self.case_id: str = case_data["case_id"]

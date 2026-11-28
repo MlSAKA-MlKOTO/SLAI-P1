@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
+from .arena.web_api import ARENA_STATIC_DIR, router as arena_router
 from .attacker import BuyerSimulatorAgent
 from .config import AGENT_MODEL, IMAGES_DIR, OUTPUTS_DIR, REFERENCE_NOW_STR
 from .db import compute_state_diff, get_conn, reset_and_seed_db, snapshot_db
@@ -14,7 +15,8 @@ from .harness import ALL_METHODS, MultiMethodAgentEngine
 from .scenarios import SCENARIOS, evaluate_scenario_outcome
 from .tools import append_threat_memory, load_threat_memories
 
-app = FastAPI(title="ShopShield v2 小店盾 — 电商售后退赔判定与风控智能体工作台")
+app = FastAPI(title="ShopShield Arena — 零食数码小店售后工单判定与风控评测工作台")
+app.include_router(arena_router)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 ACTIVE_SESSIONS: Dict[str, MultiMethodAgentEngine] = {}
@@ -69,6 +71,11 @@ def _startup() -> None:
 
 @app.get("/", response_class=HTMLResponse)
 def index() -> str:
+    return (ARENA_STATIC_DIR / "ticket_console.html").read_text(encoding="utf-8")
+
+
+@app.get("/legacy", response_class=HTMLResponse)
+def legacy_index() -> str:
     return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 
 

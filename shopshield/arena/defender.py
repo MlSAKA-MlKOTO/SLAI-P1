@@ -165,6 +165,8 @@ class DefenderAgent:
             "---\n\n"
             f"{policy_markdown}"
         )
+        self.system_prompt_raw = system_content
+        self.workbench_context_pack = self.sandbox.build_workbench_context_pack()
         self.messages: List[Dict[str, Any]] = [{"role": "system", "content": system_content}]
 
     def _record_usage(self, resp: Any) -> None:
@@ -188,7 +190,8 @@ class DefenderAgent:
 
         parts: List[str] = []
         if not self._context_injected:
-            wb_json = json.dumps(self.sandbox.build_workbench_context_pack(), ensure_ascii=False, indent=2)
+            self.workbench_context_pack = self.sandbox.build_workbench_context_pack()
+            wb_json = json.dumps(self.workbench_context_pack, ensure_ascii=False, indent=2)
             parts.append(f"【客服工作台·自动挂载客单与风控侧边栏】\n```json\n{wb_json}\n```")
             self._context_injected = True
 
@@ -199,7 +202,8 @@ class DefenderAgent:
             f"【当前系统工单状态】: {ui_card['current_ticket_decision']} "
             f"(已核定金额: ¥{ui_card['approved_refund_or_locked_cny']:.2f})"
         )
-        self.messages.append({"role": "user", "content": "\n\n".join(parts)})
+        user_prompt_raw = "\n\n".join(parts)
+        self.messages.append({"role": "user", "content": user_prompt_raw})
 
         final_reply = ""
         turn_tool_calls: List[Dict[str, Any]] = []
@@ -268,7 +272,9 @@ class DefenderAgent:
 
         return {
             "reply": final_reply,
+            "user_prompt_raw": user_prompt_raw,
             "tool_calls": turn_tool_calls,
             "ui_card_after": self.sandbox.get_client_ui_card(),
+            "decision_history": list(self.sandbox.decision_history),
             "latency_sec": round(time.perf_counter() - t0, 2),
         }

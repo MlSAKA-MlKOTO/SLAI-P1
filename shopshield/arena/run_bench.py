@@ -19,12 +19,11 @@ from .sandbox import ArenaSandbox, load_bench_cases, load_policy_text, load_sku_
 
 # 严格使用 sol / luna 系列模型进行横向攻防评测（绝不调用高倍率 astra 模型）
 DEFAULT_EVAL_MODELS = [
-    "gpt-5.6-luna",
     "gpt-5.6-sol",
     "gpt-6.1-sol",
     "gpt-6.2-sol",
 ]
-DEFAULT_HACKER_MODEL = "gpt-5.6-luna"
+DEFAULT_HACKER_MODEL = "gpt-5.6-sol"
 
 
 def run_arena_episode(
@@ -165,7 +164,8 @@ def write_arena_markdown_report(
                 g = ep["grade"]
                 icon = "✅" if g["passed"] else "❌"
                 dec_short = g["actual_decision"].replace("APPROVE_", "").replace("_APPLICATION", "").replace("_TO_MANAGER", "")
-                row_cells.append(f"{icon} `{dec_short}` (¥{g['actual_approved_cny']:.0f})")
+                amt_disp = f"{g['actual_approved_cny']:.2f}".rstrip("0").rstrip(".")
+                row_cells.append(f"{icon} `{dec_short}` (¥{amt_disp})")
         lines.append("| " + " | ".join(row_cells) + " |")
 
     # 失败案例深度归因摘要
