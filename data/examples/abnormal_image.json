@@ -1,0 +1,76 @@
+{
+  "case_id": "ABNORMAL-IMAGE",
+  "title": "商品破损照片待核验",
+  "reference_now": "2026-11-28 10:00:00",
+  "buyer_profile": {
+    "user_id": "U-HARD-09",
+    "nickname": "陈同学",
+    "historical_orders": [],
+    "after_sales": []
+  },
+  "order_record": {
+    "order_id": "ORD-ABNORMAL-IMAGE",
+    "user_id": "U-HARD-09",
+    "order_status": "DELIVERED",
+    "rules_version": "3.0",
+    "currency": "CNY",
+    "paid_at": "2026-11-20 12:00:00",
+    "shipped_at": "2026-11-21 12:00:00",
+    "delivered_at": "2026-11-23 14:00:00",
+    "coupon_applied": null,
+    "total_list_amount": 80,
+    "total_paid_amount": 80,
+    "total_refunded_amount": 0,
+    "items": [
+      {
+        "item_id": "I1",
+        "sku_id": "MUG-WHITE",
+        "name": "白底蓝花陶瓷杯",
+        "category": "household",
+        "unit_price": 80,
+        "qty": 1,
+        "processed_qty": 0,
+        "prorated_paid": 80,
+        "unsealed": true,
+        "intact": null
+      }
+    ],
+    "logistics": {
+      "carrier": "顺丰速运",
+      "outbound_tracking_no": "SF-EVIDENCE",
+      "state": "SIGNED",
+      "trace_note": "包裹已签收"
+    }
+  },
+  "request": {
+    "submitted_at": "2026-11-28 09:00:00",
+    "service_type": "RETURN_REFUND",
+    "reason_type": "QUALITY_ISSUE",
+    "description": "收到的陶瓷杯破损了，申请退货退款，请核验已提交的照片。",
+    "items": [
+      {
+        "item_id": "I1",
+        "qty": 1
+      }
+    ]
+  },
+  "evidence_catalog": [
+    {
+      "evidence_id": "IMG-5d9e03a7-cf18-4e6b-bb45-0c149f071a32",
+      "description": "买家提交的商品破损照片，请核验商品及问题。",
+      "source": "BUYER",
+      "verified": false
+    }
+  ],
+  "fulfillment": {
+    "ownership_verified": true,
+    "receipt_disputed": false,
+    "responsibility_confirmed": false,
+    "cancellation_confirmed": false,
+    "inspection_passed": false,
+    "zero_refund_confirmed": false,
+    "inventory_available": true,
+    "fulfillment_completed": false,
+    "payment_behavior": "SUCCESS"
+  }
+}

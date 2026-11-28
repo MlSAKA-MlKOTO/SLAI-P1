@@ -1,7 +1,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { handleLab } from "./lab.mjs";
+import { handleAssets, listAssets } from "./assets.mjs";
 import {
   ROOT,
   business,
@@ -12,7 +12,6 @@ import {
   dropSession,
   toolCatalog,
 } from "./agent.mjs";
-
 const busy = new Set();
 function send(res, status, data) {
   res.writeHead(status, {
@@ -22,20 +21,36 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 async function body(req) {
-  let value = "";
+  let raw = "";
   for await (const chunk of req) {
-    value += chunk;
-    if (Buffer.byteLength(value) > 1048576) throw new Error("请求超过 1 MB");
+    raw += chunk;
+    if (Buffer.byteLength(raw) > 1048576) throw Error("请求超过1MB");
   }
-  return value ? JSON.parse(value) : {};
+  return raw ? JSON.parse(raw) : {};
+}
+function keys(value, allowed) {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.keys(value).some((key) => !allowed.includes(key))
+  )
+    throw Error("请求包含不支持的字段");
 }
 export const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (await handleLab(req, res, url)) return;
-    if (req.method === "GET" && url.pathname === "/api/meta") {
+    if (await handleAssets(req, res, url)) return;
+    if (req.method === "GET" && url.pathname === "/api/meta")
       return send(res, 200, {
         runtime: runtimeInfo(),
+        builtin_case_ids: (await business({ operation: "validate_seeds" }))
+          .case_ids,
+        abnormal_case_ids: ["ABNORMAL-AMOUNT", "ABNORMAL-IMAGE"],
+        assets: listAssets(),
+        example: JSON.parse(
+          fs.readFileSync(path.join(ROOT, "agent_input.example.json"), "utf8"),
+        ),
         skills,
         tools: toolCatalog,
         policy: fs.readFileSync(path.join(ROOT, "data/shop_policy.md"), "utf8"),
@@ -47,14 +62,20 @@ export const server = http.createServer(async (req, res) => {
           fs.readFileSync(path.join(ROOT, "data/case.schema.json"), "utf8"),
         ),
       });
-    }
     if (req.method === "GET" && url.pathname === "/api/cases")
       return send(res, 200, await business({ operation: "list" }));
+    if (req.method === "POST" && url.pathname === "/api/cases")
+      return send(
+        res,
+        201,
+        await business({ operation: "create", case: await body(req) }),
+      );
     const match = url.pathname.match(
-      /^\/api\/cases\/([A-Za-z0-9_-]+)(?:\/(run|reset|edit|demo|query|supplement))?$/,
+      /^\/api\/cases\/([^/]+)(?:\/(run|reset|edit|demo|query|supplement))?$/,
     );
     if (match) {
-      const [, caseId, action] = match;
+      const caseId = decodeURIComponent(match[1]),
+        action = match[2];
       if (req.method === "GET" && !action)
         return send(
           res,
@@ -64,22 +85,19 @@ export const server = http.createServer(async (req, res) => {
       if (req.method !== "POST" || !action)
         return send(res, 405, { error: "请求方法不支持" });
       if (busy.has(caseId))
-        return send(res, 409, {
-          error: "本工单正在处理中，请等待当前操作完成",
-        });
+        return send(res, 409, { error: "工单正在处理中，请等待当前操作完成" });
       const data = await body(req);
       busy.add(caseId);
       try {
         if (action === "run") {
+          keys(data, ["mode", "model"]);
           if (!["agent", "demo"].includes(data.mode))
-            throw new Error("请选择 pi agent 或规则演示");
+            throw Error("请选择 pi agent 或规则演示");
           if (
-            data.message !== undefined &&
-            (typeof data.message !== "string" ||
-              data.message.trim().length < 1 ||
-              data.message.length > 500)
+            data.model !== undefined &&
+            (typeof data.model !== "string" || data.model.length > 100)
           )
-            throw new Error("申请说明须为 1–500 字符");
+            throw Error("模型名称无效");
           const record = await business({ operation: "read", case_id: caseId });
           res.writeHead(200, {
             "Content-Type": "text/event-stream; charset=utf-8",
@@ -92,21 +110,14 @@ export const server = http.createServer(async (req, res) => {
           };
           emit({ type: "start", mode: data.mode });
           try {
-            if (
-              data.model !== undefined &&
-              (typeof data.model !== "string" || data.model.length > 100)
-            )
-              throw new Error("模型名称无效");
-            const run =
-              data.mode === "agent"
-                ? runAgent
-                : async (id, _message, sendEvent) => runDemo(id, sendEvent);
-            await run(
-              caseId,
-              data.message || record.case.request.description,
-              emit,
-              data.model,
-            );
+            if (data.mode === "agent")
+              await runAgent(
+                caseId,
+                record.case.request.description,
+                emit,
+                data.model,
+              );
+            else await runDemo(caseId, emit);
             emit({
               type: "done",
               record: await business({ operation: "read", case_id: caseId }),
@@ -118,10 +129,18 @@ export const server = http.createServer(async (req, res) => {
               record: await business({ operation: "read", case_id: caseId }),
             });
           }
-          return res.end();
+          res.end();
+          return;
         }
         dropSession(caseId);
+        if (action === "edit")
+          return send(
+            res,
+            200,
+            await business({ operation: "edit", case_id: caseId, case: data }),
+          );
         if (action === "query") {
+          keys(data, []);
           await business({
             operation: "tool",
             case_id: caseId,
@@ -134,6 +153,14 @@ export const server = http.createServer(async (req, res) => {
             await business({ operation: "read", case_id: caseId }),
           );
         }
+        keys(
+          data,
+          action === "demo"
+            ? ["action"]
+            : action === "supplement"
+              ? ["description"]
+              : [],
+        );
         return send(
           res,
           200,
@@ -146,7 +173,6 @@ export const server = http.createServer(async (req, res) => {
     const files = {
       "/": ["index.html", "text/html"],
       "/app.js": ["app.js", "text/javascript"],
-      "/lab.js": ["lab.js", "text/javascript"],
       "/style.css": ["style.css", "text/css"],
     };
     if (req.method === "GET" && files[url.pathname]) {
@@ -164,6 +190,6 @@ export const server = http.createServer(async (req, res) => {
   }
 });
 const port = Number(process.env.PORT || 8812);
-server.listen(port, process.env.HOST || "127.0.0.1", () => {
-  console.log("ShopShield Basic http://127.0.0.1:" + port);
-});
+server.listen(port, process.env.HOST || "127.0.0.1", () =>
+  console.log("ShopShield Basic http://127.0.0.1:" + port),
+);

@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { asset, assetFile } from "./lab-store.mjs";
+import { asset, assetFile } from "./assets.mjs";
 
 export async function inspectImage(caseId, assetId, context, business) {
   const record = await business(
@@ -10,7 +10,7 @@ export async function inspectImage(caseId, assetId, context, business) {
     throw new Error("请先核验订单归属");
   if (!record.visible_assets.some((item) => item.asset_id === assetId))
     throw new Error("该图片尚未在本轮或此前提交");
-  const value = asset(context.assetMapping?.[assetId] || assetId);
+  const value = asset(assetId);
   const { modelConfig } = await import("./agent.mjs");
   const { authStorage, modelRegistry, model } = modelConfig(
     process.env.VISION_MODEL || "qwen3.8-flash",

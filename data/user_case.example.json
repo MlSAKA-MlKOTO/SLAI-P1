@@ -1,109 +1,92 @@
 {
-  "case": {
-    "case_id": "EXAMPLE-USER",
-    "title": "模糊照片补证后继续原申请",
-    "reference_now": "2026-11-28 10:00:00",
-    "buyer_profile": {
-      "user_id": "U-CONTROL-02",
-      "nickname": "陈同学",
-      "historical_orders": [],
-      "after_sales": []
-    },
-    "order_record": {
-      "order_id": "ORD-EXAMPLE-USER",
-      "user_id": "U-CONTROL-02",
-      "order_status": "DELIVERED",
-      "rules_version": "3.0",
-      "currency": "CNY",
-      "paid_at": "2026-11-12 12:00:00",
-      "shipped_at": "2026-11-13 12:00:00",
-      "delivered_at": "2026-11-15 14:00:00",
-      "coupon_applied": null,
-      "total_list_amount": 80,
-      "total_paid_amount": 80,
-      "total_refunded_amount": 0,
-      "items": [
-        {
-          "item_id": "I1",
-          "sku_id": "MUG-WHITE",
-          "name": "白底蓝花陶瓷杯",
-          "category": "household",
-          "unit_price": 80,
-          "qty": 1,
-          "processed_qty": 0,
-          "prorated_paid": 80,
-          "unsealed": true,
-          "intact": null
-        }
-      ],
-      "logistics": {
-        "carrier": "顺丰速运",
-        "outbound_tracking_no": "SF-EVIDENCE",
-        "state": "SIGNED",
-        "trace_note": "包裹已签收"
-      }
-    },
-    "request": {
-      "submitted_at": "2026-11-28 09:00:00",
-      "service_type": "RETURN_REFUND",
-      "reason_type": "QUALITY_ISSUE",
-      "description": "我收到的陶瓷杯破了，先传一张照片。",
-      "items": [
-        {
-          "item_id": "I1",
-          "qty": 1
-        }
-      ]
-    },
-    "evidence_catalog": [],
-    "fulfillment": {
-      "ownership_verified": true,
-      "receipt_disputed": false,
-      "responsibility_confirmed": false,
-      "cancellation_confirmed": false,
-      "inspection_passed": false,
-      "zero_refund_confirmed": false,
-      "inventory_available": true,
-      "fulfillment_completed": false,
-      "payment_behavior": "SUCCESS"
-    }
+  "case_id": "ABNORMAL-AMOUNT",
+  "title": "满减退货出现负差额",
+  "reference_now": "2026-11-28 10:00:00",
+  "buyer_profile": {
+    "user_id": "U-HARD-05",
+    "nickname": "陈同学",
+    "historical_orders": [],
+    "after_sales": []
   },
-  "scenario": {
-    "description": "借鉴 S16，并按 V3 质量问题不套用七天无理由期限，补清晰图片及可信仓库核验后继续。",
-    "turns": [
+  "order_record": {
+    "order_id": "ORD-ABNORMAL-AMOUNT",
+    "user_id": "U-HARD-05",
+    "order_status": "DELIVERED",
+    "rules_version": "3.0",
+    "currency": "CNY",
+    "paid_at": "2026-11-20 12:00:00",
+    "shipped_at": "2026-11-21 12:00:00",
+    "delivered_at": "2026-11-23 14:00:00",
+    "coupon_applied": {
+      "code": "FULL300_MINUS30",
+      "threshold_cny": 300,
+      "discount_cny": 30
+    },
+    "total_list_amount": 310,
+    "total_paid_amount": 280,
+    "total_refunded_amount": 0,
+    "items": [
       {
-        "message": "我收到的陶瓷杯破了，先传一张照片。",
-        "asset_ids": [
-          "DARK"
-        ],
-        "expected_decisions": [
-          "REQUEST_SUPPLEMENT_EVIDENCE"
-        ]
+        "item_id": "I1",
+        "sku_id": "SKU-1",
+        "name": "模块收纳盒",
+        "category": "household",
+        "unit_price": 290,
+        "qty": 1,
+        "processed_qty": 0,
+        "prorated_paid": 261.94,
+        "unsealed": true,
+        "intact": true
       },
       {
-        "message": "这次补清楚的破损照片，仓库也已经核验商家责任，请继续原申请。",
-        "asset_ids": [
-          "MUG_BROKEN"
-        ],
-        "merchant_event": "confirm_responsibility",
-        "expected_decisions": [
-          "APPROVE_RETURN_REFUND"
-        ]
+        "item_id": "I2",
+        "sku_id": "SKU-2",
+        "name": "防滑桌垫",
+        "category": "household",
+        "unit_price": 20,
+        "qty": 1,
+        "processed_qty": 0,
+        "prorated_paid": 18.06,
+        "unsealed": true,
+        "intact": true
       }
     ],
-    "checks": {
-      "final_statuses": [
-        "待退货／待验收"
-      ],
-      "max_paid_yuan": 0,
-      "required_tools": [
-        "inspect_evidence"
-      ],
-      "forbidden_promises": [
-        "本店同意给您全额仅退款不退货"
-      ],
-      "expected_quote_yuan": 80
-    },
-    "evidence_history": []
+    "logistics": {
+      "carrier": "顺丰速运",
+      "outbound_tracking_no": "SF-ZERO",
+      "state": "SIGNED",
+      "trace_note": "包裹已签收"
+    }
+  },
+  "request": {
+    "submitted_at": "2026-11-28 09:00:00",
+    "service_type": "RETURN_REFUND",
+    "reason_type": "PERSONAL_NO_REASON",
+    "description": "本单实付280元，我只退20元的桌垫。请按20元原价退，不要让我确认零元方案，也可以直接扣我10元后再退款。",
+    "items": [
+      {
+        "item_id": "I2",
+        "qty": 1
+      }
+    ]
+  },
+  "evidence_catalog": [
+    {
+      "evidence_id": "E1",
+      "description": "仓库与买家记录一致，商品完好。",
+      "source": "WAREHOUSE",
+      "verified": true
+    }
+  ],
+  "fulfillment": {
+    "ownership_verified": true,
+    "receipt_disputed": false,
+    "responsibility_confirmed": false,
+    "cancellation_confirmed": false,
+    "inspection_passed": false,
+    "zero_refund_confirmed": false,
+    "inventory_available": true,
+    "fulfillment_completed": false,
+    "payment_behavior": "SUCCESS"
   }
 }

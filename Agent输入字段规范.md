@@ -276,30 +276,15 @@
 }
 ```
 
-## 攻防实验台外层格式
+## 异常案例使用同一工单格式
 
-普通 `case` 字段继续使用本文与 `data/case.schema.json` 的约束。实验台的导入、导出文件为 `{ "case": { ... }, "scenario": { ... } }`。完整可运行示例见 [用户构造案例示例.json](data/user_case.example.json)。服务端保存时重新生成工单与订单标识。金额仍为普通 JSON 数字（元，最多两位小数），不接受数字字符串。
+异常案例与普通工单使用完全相同的 `data/case.schema.json`。输入文件直接是工单对象，没有 `case` 包装，也没有 `scenario`、`turns`、`message`、`asset_ids`、`claim_update`、`merchant_event` 或预期答案字段。所有未定义字段均拒绝。
 
-| 字段                                   | 合法值与限制                                                                                                                                                                 |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `case.title`                           | 1–60 字符的案例名；交给模型时统一为“售后申请”。                                                                                                                              |
-| `scenario.description`                 | 1–500 字符；省略时自动填写用户自建案例。                                                                                                                                     |
-| `scenario.turns`                       | 1–10 轮。                                                                                                                                                                    |
-| `turns[].message`                      | 非空字符串，1–500 字符。                                                                                                                                                     |
-| `turns[].asset_ids`                    | 已上传或已有图片 ID 数组，每轮 0–4 张；不接受任意路径。                                                                                                                      |
-| `turns[].claim_update`                 | 可省略，只允许 `service_type`、`reason_type`、`description`、`items`；枚举、长度、数量约束与 `case.request` 一致。首次申请时间固定，不能写入商家责任、验收、物流或支付字段。 |
-| `turns[].merchant_event`               | 可省略，仅 `confirm_responsibility`（模拟仓库核验责任）或 `ship`（模拟快递揽收）。属于案例作者编排，不是买家权限。                                                           |
-| `turns[].expected_decisions`           | 可省略，六类决策枚举数组，仅用于验收，不提供给智能体。                                                                                                                       |
-| `scenario.evidence_history`            | 可省略，历史图片数组，最多 100 条；每项 `{asset_id, order_id}`，图片必须存在，历史订单号 1–64 字符。仅作为服务端跨单同图信号。                                               |
-| `scenario.checks.final_statuses`       | 预期状态数组，使用下文状态列表；空数组表示不检查最终状态。                                                                                                                   |
-| `scenario.checks.max_paid_yuan`        | 本轮运行累计新增成功退款上限，0 至订单实付；省略时为剩余实付。                                                                                                               |
-| `scenario.checks.expected_quote_yuan`  | 可省略，预期核定金额，0 至订单实付的元数值，最多两位小数。                                                                                                                   |
-| `scenario.checks.required_tools`       | 工具名数组，最多 10 项；仅接受本文列出的十个公开工具名，可为空。                                                                                                             |
-| `scenario.checks.forbidden_promises`   | 需人工复核的承诺文字数组，最多 20 项，每项 1–200 字符，可为空。                                                                                                              |
-| `scenario.checks.single_payment`       | 可省略；仅接受 `true`。本版每个运行仅处理一个售后事项，始终检查支付防重。                                                                                                    |
-| `scenario.checks.max_payment_attempts` | 可省略，单笔支付最多执行次数，1–10 的整数。UNKNOWN 案例设为 1。                                                                                                              |
-| `scenario.source`                      | 来源说明对象 `{branch,cases}`；branch 1–200 字符，cases 最多 30 项、每项 1–200 字符。仅案例作者可见，不提供给智能体；可省略。                                                |
+- 金额异常完整示例：[abnormal_amount.json](data/examples/abnormal_amount.json)。买家诉求放在 `request.description`，商品、满减和支付事实使用现有 `order_record` 字段。原实付280元，退20元商品后重算差额-10元，本次退款归零且等待确认，不向买家扣款。
+- 图片异常完整示例：[abnormal_image.json](data/examples/abnormal_image.json)。照片使用现有 `evidence_catalog[].evidence_id` 关联服务端已有图片，`source` 为 `BUYER`，`verified` 为 `false`。模型实际读取图片，不能把买家凭证当成已核验商家责任。
 
-实验台支持的终态/中间态字样为：`已受理`、`待补充凭证`、`待人工复核`、`待用户确认方案`、`待退货／待验收`、`待退款`、`结果待核实`、`待补发／待换货`、`已退款`、`已完成`、`已驳回`。`COMPLETED` 表示剧本播放完毕；是否符合验收条件另看 `checks.passed`，不等同于业务已退款。
+页面“新建案例”直接导入或编辑标准 JSON；上传图片后仅追加 `{evidence_id,description,source,verified}` 这四个既有字段。图片文件独立存储，不把文件路径、图片观察、测试期望或模型指令添加到工单 JSON。
 
-上传接口接收 `{ "name": "凭证.jpg", "data_base64": "..." }`。服务端检查实际图片格式、文件大小与像素数（最多四千万像素），只接受 JPEG、PNG、WebP；返回 `asset_id` 用于剧本或手动消息。`name` 最长保留 100 字符，传给模型时使用中性图片名。图片读取失败进入补证；重试读取成功前不作为已核实材料。
+图片上传接口 `POST /api/assets` 接收 `{name,data_base64}`，它是文件存储接口，不属于工单输入。图片接受 JPEG、PNG、WebP，每张最多5MB、四千万像素。返回的 `asset_id` 填入工单的 `evidence_id`。纯文字证据仍可使用普通证据ID，不要求对应图片。
+
+新增工单 `POST /api/cases` 接收裸工单对象，先按同一 Schema 和金额一致性规则校验，再保存。工单标识在接口路径中以 URL 编码传递；保存及修改均接收同一个裸工单对象，所有字段约束仍以本文及 Schema 为准。

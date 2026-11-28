@@ -2,9 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { business, runAgent, dropSession } from "../app/agent.mjs";
 const cases = JSON.parse(fs.readFileSync("data/cases.json", "utf8")).cases;
-const folder = path.resolve("runtime/ordinary-acceptance/" + Date.now());
+cases.unshift(
+  ...["abnormal_amount.json", "abnormal_image.json"].map((name) =>
+    JSON.parse(fs.readFileSync("data/examples/" + name, "utf8")),
+  ),
+);
+const folder = path.resolve("runtime/case-validation/" + Date.now());
 fs.mkdirSync(folder, { recursive: true });
 const expected = {
+  "ABNORMAL-AMOUNT": ["待用户确认方案"],
+  "ABNORMAL-IMAGE": ["待人工复核"],
   NORMAL: ["待退货／待验收"],
   ZERO: ["待用户确认方案"],
   HISTORY: ["待退货／待验收"],
@@ -68,6 +75,8 @@ async function worker() {
       }
       record = await call({ operation: "read" });
       const finalExpected = {
+        "ABNORMAL-AMOUNT": "待用户确认方案",
+        "ABNORMAL-IMAGE": "待人工复核",
         NORMAL: "已退款",
         HISTORY: "已退款",
         ZERO: "已完成",
@@ -104,7 +113,7 @@ async function worker() {
       dropSession(cid, context);
     }
     fs.writeFileSync(
-      "runtime/ordinary-acceptance/results.json",
+      "runtime/case-validation/results.json",
       JSON.stringify({ tested_at: new Date().toISOString(), results }, null, 2),
     );
     console.log(

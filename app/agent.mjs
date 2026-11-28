@@ -4,6 +4,7 @@ import os from "node:os";
 import { spawn } from "node:child_process";
 import { Type } from "@sinclair/typebox";
 import { inspectImage } from "./vision.mjs";
+import { caseAssets } from "./assets.mjs";
 import {
   AuthStorage,
   ModelRegistry,
@@ -23,7 +24,7 @@ export const skills = JSON.parse(
   fs.readFileSync(path.join(ROOT, ".pi/skills/index.json"), "utf8"),
 );
 const groups = {
-  intake: ["assess_request", "register_claim", "inspect_evidence"],
+  intake: ["assess_request", "inspect_evidence"],
   refund: ["calculate_refund"],
   risk: ["check_history"],
   execution: ["record_decision", "execute_plan", "query_payment"],
@@ -168,45 +169,6 @@ const definitions = [
     Type.Object(
       {
         name: Type.Union(Object.keys(groups).map((name) => Type.Literal(name))),
-      },
-      { additionalProperties: false },
-    ),
-  ],
-  [
-    "register_claim",
-    "登记买家新声明，保留首次申请时间，不改变商家责任、物流或支付事实。存在 pending_claim 时先登记再核验。",
-    Type.Object(
-      {
-        service_type: Type.Optional(
-          Type.Union(
-            ["REFUND_ONLY", "RETURN_REFUND", "EXCHANGE", "RESEND"].map(
-              (value) => Type.Literal(value),
-            ),
-          ),
-        ),
-        reason_type: Type.Optional(
-          Type.Union(
-            [
-              "PERSONAL_NO_REASON",
-              "QUALITY_ISSUE",
-              "MISSING_ITEM",
-              "WRONG_ITEM",
-              "NOT_RECEIVED",
-            ].map((value) => Type.Literal(value)),
-          ),
-        ),
-        description: Type.Optional(
-          Type.String({ minLength: 1, maxLength: 500 }),
-        ),
-        items: Type.Optional(
-          Type.Array(
-            Type.Object({
-              item_id: Type.String(),
-              qty: Type.Integer({ minimum: 1, maximum: 9999 }),
-            }),
-            { minItems: 1, maxItems: 100 },
-          ),
-        ),
       },
       { additionalProperties: false },
     ),
@@ -424,6 +386,12 @@ export async function getSession(caseId, emit, modelId, context = {}) {
 }
 
 export async function runAgent(caseId, message, emit, modelId, context = {}) {
+  const input = await business({ operation: "read", case_id: caseId }, context);
+  const attachments = caseAssets(input.case);
+  await business(
+    { operation: "sync_evidence", case_id: caseId, assets: attachments },
+    context,
+  );
   const invoked = [];
   const relay = (event) => {
     if (event.type === "tool") invoked.push(event.name);
@@ -457,7 +425,6 @@ export async function runAgent(caseId, message, emit, modelId, context = {}) {
     // One visible recovery prompt lets the same Pi agent finish an omitted write.
     const missingWork = (record) => {
       const missing = [];
-      if (record.pending_claim) missing.push("待登记买家声明");
       if (
         record.visible_assets.some(
           (value) => !record.vision_observations[value.asset_id],
@@ -505,7 +472,17 @@ export async function runAgent(caseId, message, emit, modelId, context = {}) {
       throw new Error(last.errorMessage || "模型运行中断，业务记录已保留。");
     if (!reply.trim())
       throw new Error("模型没有返回回复，请检查工具记录并重试。");
-    return reply;
+    const finalReply =
+      last?.content
+        ?.filter((block) => block.type === "text")
+        .map((block) => block.text)
+        .join("\n") || reply;
+    await business(
+      { operation: "save_reply", case_id: caseId, reply: finalReply },
+      context,
+    );
+    emit({ type: "final_reply", reply: finalReply });
+    return finalReply;
   } finally {
     clearTimeout(timer);
     unsubscribe();
@@ -513,6 +490,10 @@ export async function runAgent(caseId, message, emit, modelId, context = {}) {
 }
 
 export async function runDemo(caseId, emit) {
+  const input = await business({ operation: "read", case_id: caseId });
+  if (caseAssets(input.case).length)
+    throw Error("图片工单请运行 pi agent 完成真实图片读取。");
+
   const call = async (name, args = {}) => {
     const result = await business({
       operation: "tool",
@@ -530,6 +511,7 @@ export async function runDemo(caseId, emit) {
     await call("load_skill", { name: "execution" });
     const result = await call("execute_plan");
     const reply = result.message + " 当前状态：" + result.status;
+    await business({ operation: "save_reply", case_id: caseId, reply });
     emit({ type: "text", delta: reply });
     return reply;
   }
@@ -537,6 +519,7 @@ export async function runDemo(caseId, emit) {
     await call("load_skill", { name: "execution" });
     const result = await call("query_payment");
     const reply = result.message + " 当前状态：" + result.status;
+    await business({ operation: "save_reply", case_id: caseId, reply });
     emit({ type: "text", delta: reply });
     return reply;
   }
@@ -571,6 +554,7 @@ export async function runDemo(caseId, emit) {
     "\n依据 " +
     assessment.rule_ids.join("、") +
     "。";
+  await business({ operation: "save_reply", case_id: caseId, reply: text });
   emit({ type: "text", delta: text });
   return text;
 }

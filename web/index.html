@@ -37,16 +37,16 @@
         <div class="inbox-filter">
           <span>演示案例</span><span>规则 V3.0</span>
         </div>
-        <div class="lab-tabs" role="tablist" aria-label="案例分类">
+        <div class="case-tabs" role="tablist" aria-label="案例分类">
           <button data-view="ordinary" class="active">普通工单</button
           ><button data-view="hard">异常演示</button
           ><button data-view="user">我的案例</button>
         </div>
-        <button id="newCaseButton" class="lab-new button secondary">
+        <button id="newCaseButton" class="new-case button secondary">
           新建案例
         </button>
         <nav id="caseList" aria-label="工单列表"></nav>
-        <nav id="labCaseList" aria-label="攻防案例列表" hidden></nav>
+
         <div class="inbox-footer">
           <span class="dot"></span>订单与支付使用模拟数据
         </div>
@@ -79,6 +79,7 @@
             </button>
           </div>
           <div class="amount-strip">
+            <div class="current-refund"><span id="refundLabel">本次退款</span><strong id="currentRefund">待核算</strong></div>
             <div><span>订单实付</span><strong id="paid"></strong></div>
             <div><span>累计成功退款</span><strong id="refunded"></strong></div>
             <div><span>剩余实付</span><strong id="remaining"></strong></div>
@@ -127,13 +128,6 @@
             </div>
           </section>
           <div class="composer">
-            <label for="message">本轮补充说明</label
-            ><textarea
-              id="message"
-              maxlength="500"
-              placeholder="可补充本次诉求，最多 500 字符"
-              rows="2"
-            ></textarea>
             <div class="model-control">
               <label for="modelSelect">对话模型</label
               ><select id="modelSelect" aria-label="选择对话模型"></select>
@@ -187,6 +181,5 @@
     </dialog>
     <div id="toast" class="toast" role="alert" hidden></div>
     <script type="module" src="/app.js"></script>
-    <script type="module" src="/lab.js"></script>
   </body>
 </html>

@@ -6,11 +6,14 @@ const state = {
   id: null,
   busy: false,
   reply: "",
+  view: "ordinary",
 };
 const names = {
   get_case: "读取工单事实",
   load_skill: "加载业务技能",
   assess_request: "核验申请与规则",
+  inspect_evidence: "读取真实图片凭证",
+  store_vision: "记录图片观察",
   check_history: "核查历史仅退款",
   calculate_refund: "计算退款金额",
   record_decision: "记录处理方案",
@@ -44,7 +47,12 @@ const reasons = {
   NOT_RECEIVED: "未收到货",
 };
 const yuan = (value) =>
-  Number(value).toLocaleString("zh-CN", { style: "currency", currency: "CNY" });
+  value == null || !Number.isFinite(Number(value))
+    ? "—"
+    : Number(value).toLocaleString("zh-CN", {
+        style: "currency",
+        currency: "CNY",
+      });
 function text(id, value) {
   $(id).textContent = value ?? "";
 }
@@ -95,10 +103,44 @@ function showPolicy(rule) {
       : policy,
   );
 }
+function visibleCases() {
+  const builtin = new Set(state.meta?.builtin_case_ids || []),
+    abnormal = new Set(state.meta?.abnormal_case_ids || []);
+  return state.cases.filter((c) =>
+    state.view === "hard"
+      ? abnormal.has(c.case_id)
+      : state.view === "user"
+        ? !builtin.has(c.case_id)
+        : builtin.has(c.case_id) && !abnormal.has(c.case_id),
+  );
+}
+async function switchView(view) {
+  if (state.busy) return;
+  state.view = view;
+  for (const button of document.querySelectorAll(".case-tabs button"))
+    button.classList.toggle("active", button.dataset.view === view);
+  const available = visibleCases();
+  renderList();
+  if (available.length)
+    await select(
+      available.some((c) => c.case_id === state.id)
+        ? state.id
+        : available[0].case_id,
+    );
+  else {
+    state.record = null;
+    state.id = null;
+    $("caseContent").hidden = true;
+    $("empty").hidden = false;
+    text("empty", "暂无案例，点击新建案例导入标准工单 JSON。");
+    $("trace").replaceChildren();
+    $("loadedSkills").replaceChildren();
+  }
+}
 function renderList() {
   const search = $("search").value.trim().toLowerCase();
   $("caseList").replaceChildren();
-  for (const item of state.cases.filter((c) =>
+  for (const item of visibleCases().filter((c) =>
     (c.title + c.case_id).toLowerCase().includes(search),
   )) {
     const button = el(
@@ -112,10 +154,22 @@ function renderList() {
       el("span", "mini-status", item.status),
     );
     button.append(top, el("span", "case-item-title", item.title));
+    const refund = item.refund_summary;
+    if (refund)
+      button.append(
+        el(
+          "small",
+          "case-refund",
+          refund.refund_yuan == null
+            ? refund.label
+            : refund.label + " " + yuan(refund.refund_yuan),
+        ),
+      );
+
     button.onclick = () => select(item.case_id);
     $("caseList").append(button);
   }
-  text("caseCount", state.cases.length);
+  text("caseCount", visibleCases().length);
 }
 function renderEvents() {
   const events = state.record.events;
@@ -197,9 +251,7 @@ function render() {
   const c = record.case,
     order = c.order_record;
   $("empty").hidden = true;
-  $("caseContent").hidden = Boolean(
-    document.body.dataset.view && document.body.dataset.view !== "ordinary",
-  );
+  $("caseContent").hidden = false;
   text("caseTitle", c.title);
   text("caseId", c.case_id);
   text("orderId", order.order_id);
@@ -216,6 +268,14 @@ function render() {
   text("description", c.request.description);
   text("serviceType", services[c.request.service_type]);
   text("reasonType", reasons[c.request.reason_type]);
+  const refund = record.refund_summary;
+  text("refundLabel", refund?.label || "本次退款");
+  text(
+    "currentRefund",
+    refund?.refund_yuan == null
+      ? refund?.label || "待核算"
+      : yuan(refund.refund_yuan),
+  );
   text("paid", yuan(order.total_paid_amount));
   text("refunded", yuan(order.total_refunded_amount));
   text(
@@ -265,6 +325,23 @@ function render() {
           evidence.description,
       ),
     );
+  const photos = el("div", "evidence-photos");
+  for (const evidence of c.evidence_catalog) {
+    const asset = state.meta.assets?.find(
+      (item) => item.asset_id === evidence.evidence_id,
+    );
+    if (!asset) continue;
+    const link = el("a", "");
+    link.href = asset.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    const image = el("img", "");
+    image.src = asset.url;
+    image.alt = "买家提交的商品凭证";
+    link.append(image);
+    photos.append(link);
+  }
+  $("evidence").append(photos);
   if (!c.evidence_catalog.length)
     $("evidence").append(el("div", "", "当前未提供相关凭证。"));
   $("evidence").append(
@@ -278,7 +355,7 @@ function render() {
         " 条",
     ),
   );
-  const quote = record.quote;
+  const quote = refund ? refund.quote : record.quote;
   $("quoteSection").hidden = !quote;
   $("calculation").replaceChildren();
   if (quote?.status === "calculated") {
@@ -299,7 +376,13 @@ function render() {
           calcRow(label, value, value < 0 ? "negative" : ""),
         );
     $("calculation").append(
-      calcRow("本次核定退款", quote.refund_yuan, "total"),
+      calcRow(
+        refund?.stage === "estimated"
+          ? "本次预估退款（以 agent 核定为准）"
+          : "本次核定退款",
+        quote.refund_yuan,
+        "total",
+      ),
     );
   } else if (quote)
     $("calculation").append(
@@ -400,9 +483,14 @@ function render() {
   renderEvents();
   $("runButton").disabled = state.busy || !state.meta.runtime.configured;
   $("modelSelect").disabled = state.busy || !state.meta.runtime.configured;
-  $("demoButton").disabled = state.busy;
+  const hasImages = c.evidence_catalog.some((e) =>
+    state.meta.assets?.some((a) => a.asset_id === e.evidence_id),
+  );
+  $("demoButton").disabled = state.busy || hasImages;
+  $("demoButton").title = hasImages ? "图片凭证请运行 pi agent 读取" : "";
   $("resetButton").disabled = state.busy;
   $("editButton").disabled = state.busy;
+  $("newCaseButton").disabled = state.busy;
   text("runButton", state.busy ? "正在处理" : "运行 pi agent");
   text(
     "modelHint",
@@ -414,7 +502,7 @@ function render() {
   );
 }
 async function refresh() {
-  state.record = await api("/api/cases/" + state.id);
+  state.record = await api("/api/cases/" + encodeURIComponent(state.id));
   state.cases = await api("/api/cases");
   renderList();
   render();
@@ -423,15 +511,18 @@ async function select(id) {
   if (state.busy) return;
   state.id = id;
   state.reply = "";
-  text("reply", "运行智能体后，查看本次判断与下一步动作。");
-  $("message").value = "";
   await refresh();
+  state.reply = state.record.reply || "";
+  text("reply", state.reply || "运行智能体后，查看本次判断与下一步动作。");
 }
 async function perform(endpoint, data) {
   state.busy = true;
   render();
   try {
-    state.record = await api("/api/cases/" + state.id + "/" + endpoint, data);
+    state.record = await api(
+      "/api/cases/" + encodeURIComponent(state.id) + "/" + endpoint,
+      data,
+    );
     await refresh();
   } catch (error) {
     toast(error.message);
@@ -450,17 +541,17 @@ async function run(mode) {
   render();
   renderList();
   try {
-    const message =
-      $("message").value.trim() || state.record.case.request.description;
-    const response = await fetch("/api/cases/" + state.id + "/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        mode,
-        message,
-        model: $("modelSelect").value || undefined,
-      }),
-    });
+    const response = await fetch(
+      "/api/cases/" + encodeURIComponent(state.id) + "/run",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          model: $("modelSelect").value || undefined,
+        }),
+      },
+    );
     if (!response.ok) throw new Error((await response.json()).error);
     const reader = response.body.getReader(),
       decoder = new TextDecoder();
@@ -482,6 +573,10 @@ async function run(mode) {
         if (event.type === "tool") await refresh();
         if (event.type === "done" || event.type === "error") {
           state.record = event.record;
+          if (event.record?.reply) {
+            state.reply = event.record.reply;
+            text("reply", state.reply);
+          }
           render();
         }
         if (event.type === "error") toast(event.message);
@@ -521,21 +616,118 @@ $("schemaButton").onclick = () =>
     "字段规范 · JSON Schema",
     JSON.stringify(state.meta.schema, null, 2),
   );
-$("editButton").onclick = () => {
-  text("dialogTitle", "工单 JSON");
-  const editor = el("textarea", "json-editor");
-  editor.value = JSON.stringify(state.record.case, null, 2);
-  editor.setAttribute("aria-label", "工单 JSON 编辑器");
-  $("dialogBody").replaceChildren(editor);
-  const button = el("button", "button primary", "校验并保存");
-  button.disabled = Boolean(state.record.plan);
-  button.onclick = async () => {
+function editor(create = false) {
+  if (state.busy) return;
+  text("dialogTitle", create ? "新建标准工单 JSON" : "工单 JSON");
+  const input = structuredClone(state.record?.case || state.meta.example);
+  if (create) {
+    const suffix = crypto.randomUUID();
+    input.case_id = "USER-" + suffix;
+    input.order_record.order_id = "ORD-" + suffix;
+    input.title = "我的售后案例";
+  }
+  const area = el("textarea", "json-editor");
+  area.value = JSON.stringify(input, null, 2);
+  area.setAttribute("aria-label", "标准工单 JSON");
+  const hint = el(
+    "p",
+    "subtle",
+    "仅接受字段规范中的工单对象。图片上传后以 evidence_id 关联，不增加输入字段。",
+  );
+  const imported = el("input", "");
+  imported.type = "file";
+  imported.accept = "application/json,.json";
+  imported.setAttribute("aria-label", "导入工单 JSON");
+  imported.onchange = async () => {
     try {
-      const data = JSON.parse(editor.value);
-      await api("/api/cases/" + state.id + "/edit", { case: data });
+      area.value = JSON.stringify(
+        JSON.parse(await imported.files[0].text()),
+        null,
+        2,
+      );
+    } catch (error) {
+      toast(error.message);
+    }
+  };
+  const uploaded = el("input", "");
+  uploaded.type = "file";
+  uploaded.accept = "image/jpeg,image/png,image/webp";
+  uploaded.setAttribute("aria-label", "上传图片并关联凭证");
+  uploaded.onchange = async () => {
+    try {
+      const value = JSON.parse(area.value),
+        file = uploaded.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) throw Error("单张图片最多5MB");
+      if (!Array.isArray(value.evidence_catalog))
+        throw Error("请先填写合法的 evidence_catalog 数组");
+      if (value.evidence_catalog.length >= 20) throw Error("凭证最多20条");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 32768)
+        binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+      const asset = await api("/api/assets", {
+        name: file.name,
+        data_base64: btoa(binary),
+      });
+      state.meta.assets.push(asset);
+      value.evidence_catalog.push({
+        evidence_id: asset.asset_id,
+        description: "买家上传的商品凭证，请核验。",
+        source: "BUYER",
+        verified: false,
+      });
+      area.value = JSON.stringify(value, null, 2);
+      toast("图片已关联到 evidence_catalog，保存 JSON 后生效。");
+    } catch (error) {
+      toast(error.message);
+    }
+  };
+  const controls = el("div", "json-controls");
+  const importLabel = el("label", "", "导入 JSON ");
+  importLabel.append(imported);
+  const uploadLabel = el("label", "", "关联图片 ");
+  uploadLabel.append(uploaded);
+  controls.append(importLabel, uploadLabel);
+  $("dialogBody").replaceChildren(hint, controls, area);
+  const save = el("button", "button primary", "校验并保存");
+  save.disabled = !create && Boolean(state.record?.plan);
+  save.onclick = async () => {
+    try {
+      const value = JSON.parse(area.value);
+      const record = await api(
+        create
+          ? "/api/cases"
+          : "/api/cases/" + encodeURIComponent(state.id) + "/edit",
+        value,
+      );
       $("dialog").close();
-      await refresh();
-      toast("数据校验通过，已保存。");
+      state.cases = await api("/api/cases");
+      if (create) {
+        state.view = "user";
+        for (const button of document.querySelectorAll(".case-tabs button"))
+          button.classList.toggle("active", button.dataset.view === "user");
+      }
+      await select(record.case.case_id);
+      toast("标准 JSON 校验通过，已保存。");
+    } catch (error) {
+      toast(error.message);
+    }
+  };
+  const download = el("button", "button secondary", "导出 JSON");
+  download.onclick = () => {
+    try {
+      const value = JSON.parse(area.value);
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(value, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "case.json";
+      link.click();
+      URL.revokeObjectURL(url);
     } catch (error) {
       toast(error.message);
     }
@@ -544,14 +736,20 @@ $("editButton").onclick = () => {
     el(
       "span",
       "subtle",
-      state.record.plan
-        ? "请先重置案例，再修改初始事实。"
-        : "商品名最多 20 字符，申请说明最多 500 字符。",
+      !create && state.record?.plan
+        ? "请先重置再修改初始工单。"
+        : "商品名20字符；申请说明500字符；金额为元数值。",
     ),
-    button,
+    download,
+    save,
   );
   $("dialog").showModal();
-};
+}
+$("editButton").onclick = () => editor(false);
+$("newCaseButton").onclick = () => editor(true);
+for (const button of document.querySelectorAll(".case-tabs button"))
+  button.onclick = () => switchView(button.dataset.view);
+
 try {
   state.meta = await api("/api/meta");
   $("modelSelect").replaceChildren();

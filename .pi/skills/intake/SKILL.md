@@ -77,4 +77,4 @@ description: 读取订单归属、首次申请时间、商品完好及问题事�
 
 ## 工具使用补充
 
-新声明先 register_claim。已提交图片先 inspect_evidence 再 assess_request。观察不代替责任确认，模糊材料按 R-025 补证。
+读取标准 JSON 的 request 与 evidence_catalog。已关联图片先 inspect_evidence 再 assess_request。观察不代替责任确认，模糊材料按 R-025 补证。
